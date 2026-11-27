@@ -1,0 +1,351 @@
+\section{Online Linear Optimization and Follow the Regularized Leader}\label{sec:ftrl}
+
+We now generalize subgradient descent in several ways:
+\begin{itemize}
+  \item to norms other than $\ell_2$;
+  \item to constrained optimization over a convex set (instead of all of
+    $\R^n$);
+  \item to online linear optimization.
+\end{itemize}
+Online linear optimization generalizes convex optimization with a
+subgradient oracle, and the problem of learning from experts is a special
+case of it. The natural strategy of playing the best point so far does not
+work; adding a strongly convex regularizer fixes it. The resulting algorithm,
+follow the regularized leader, has average regret $O(1/\sqrt T)$, with a
+constant that depends on how the norm, the regularizer and the loss vectors
+fit together. For learning from experts, choosing the $\ell_1$ norm and the
+entropy regularizer improves the number of rounds from $n/\epsilon^2$ to
+$2\log n/\epsilon^2$.
+
+\subsection{Online linear optimization}\label{L22:sec:online}
+
+\begin{definition}[Online linear optimization]\label{L22:def:online}
+Fix a convex set $S \subseteq \R^n$. In each round $t = 1, 2, \dots$:
+\begin{itemize}
+  \item choose $x_t \in S$;
+  \item after you make your choice, find out a vector $p_t$, and incur the
+    penalty $\ip{p_t}{\added{x_t}}$.
+\end{itemize}
+The \emph{regret} after $T$ rounds is
+\begin{equation}\label{L22:eq:regret}
+  \Regret(T) \coloneqq \sum_{t=1}^{T}\ip{p_t}{x_t}
+    - \min_{x \in S}\sum_{t=1}^{T}\ip{p_t}{x} ,
+\end{equation}
+the difference between your total penalty and the penalty of the best
+\emph{fixed} choice of $x$. The goal is to make the \emph{average regret}
+$\Regret(T)/T$ tend to $0$ as $T \to \infty$.
+\end{definition}
+
+\paragraph{Example application.} The case
+\[
+  S = \Bigl\{x \ge 0 : \sum_i x_i = 1\Bigr\} \eqqcolon \Delta_n,
+  \qquad p_t(i) \in [-1, 1],
+\]
+has a nice interpretation, given in \cref{L22:sec:experts}.
+
+\paragraph{It generalizes convex optimization with a subgradient oracle.}
+Take the $p_t$ to be the subgradients returned by the oracle at the points
+$x_t$, so that $f(x_t) - f(x_*) \le \ip{p_t}{x_t - x_*}$, where $x_*$ is a
+minimizer of $f$ over $S$. Then, by convexity of $f$,
+\begin{align*}
+  f\Bigl(\frac1T\sum_{t=1}^{T} x_t\Bigr) - f_*
+  &\le \frac1T\sum_{t=1}^{T} f(x_t) - f_*
+   \le \frac1T\sum_{t=1}^{T}\ip{p_t}{x_t - x_*} \\
+  &\le \frac1T\sum_{t=1}^{T}\ip{p_t}{x_t}
+     - \added{\frac1T}\min_{x \in S}\sum_{t=1}^{T}\ip{p_t}{x}
+   = \Regret(T)/T .
+\end{align*}
+So an online algorithm with average regret $\epsilon$ yields a point (the
+average of its choices) with error at most $\epsilon$.
+
+\subsection{Learning from experts}\label{L22:sec:experts}
+
+\begin{definition}[Learning from experts]\label{L22:def:experts}
+There are $n$ ``experts'' who give you advice in each round $t$.
+\begin{itemize}
+  \item You choose a probability distribution $x_t$ and pick the $i$th expert
+    with probability $x_t(i)$.
+  \item The world supplies a penalty vector $p_t$, such that the penalty of
+    following the $i$th expert is $p_t(i)$.
+  \item So your expected penalty in round $t$ equals
+    \[
+      \sum_i p_t(i)\,x_t(i) = \ip{p_t}{x_t} .
+    \]
+\end{itemize}
+\end{definition}
+
+The regret measures your total penalty over $T$ steps minus the total
+penalty of the best expert. Indeed, \added{since a linear function on
+$\Delta_n$ is minimized at a vertex,}
+\[
+  \min_{x \in \Delta_n}\sum_{t=1}^{T}\ip{p_t}{x}
+  = \min_{x \in \Delta_n}\sum_{i=1}^{n} x_i\Bigl(\sum_{t=1}^{T} p_t(i)\Bigr)
+  = \min_i\sum_{t=1}^{T} p_t(i),
+\]
+and therefore
+\[
+  \Regret(T) = \sum_{t=1}^{T}\ip{p_t}{x_t}
+    - \min_{x \in \Delta_n}\sum_{t=1}^{T}\ip{p_t}{x}
+  = \sum_{t=1}^{T}\ip{p_t}{x_t} - \min_i\sum_{t=1}^{T} p_t(i) .
+\]
+
+\begin{remark}\label{L22:rem:experts}
+\leavevmode
+\begin{itemize}
+  \item From the perspective of our formulation, the loss is not random: it
+    equals $\ip{p_t}{x_t}$. One could also think of investing a fraction
+    $x_t(i)$ of your money with expert $i$, so that we measure an aggregate,
+    not an expectation.
+  \item A good example to keep in mind is the case where the penalties are
+    always $0$ or $1$.
+  \item For example, you want to bet on football games every week, and you
+    can find a bunch of (alleged) experts online who predict each game. You
+    want to use their advice to do (asymptotically) as well in the long run as
+    the best expert.
+\end{itemize}
+\end{remark}
+
+We now give an algorithm for online linear optimization
+(\cref{L23:sec:ftrl,L23:sec:regret}) and then apply it to learning from
+experts (\cref{L23:sec:experts}).
+
+\subsection{Follow the leader, regularized}\label{L23:sec:ftrl}
+
+It is helpful to think about why a few simple strategies do not work. The
+most natural one is called \emph{follow the leader}: at time $t+1$, choose
+the point that would have done best on the first $t$
+rounds, that is,
+\begin{equation}\label{L23:eq:ftl}
+  x_{t+1} = \argmin_{x \in S}\sum_{i=1}^{t}\ip{p_i}{x} .
+\end{equation}
+
+\begin{exercise}\label{L23:ex:ftl}
+Why does follow the leader not work?
+\end{exercise}
+
+Instead, we will use a \emph{regularized} version of this strategy.
+
+\begin{algorithm}[Follow the regularized leader]\label{L23:alg:ftrl}
+Fix a \emph{regularizer} $R : \R^n \to \R$ that is differentiable and
+$\mu$-strongly convex with respect to some norm $\norm{\cdot}$, and a step
+size $\eta > 0$. Define the regularized loss function
+\begin{equation}\label{L23:eq:Phi}
+  \Phi_t(x) \coloneqq \eta\Bigl(\sum_{i=1}^{t}\ip{p_i}{x}\Bigr) + R(x),
+\end{equation}
+and set
+\begin{equation}\label{L23:eq:ftrl}
+  x_{t+1} = \argmin_{x \in S}\Phi_t(x).
+\end{equation}
+In particular $\Phi_0 = R$, so $x_1 = \argmin_{x \in S} R(x)$.
+\end{algorithm}
+
+\begin{claim}\label{L23:clm:sc-min}
+For all $y \in S$,
+\[
+  \Phi_t(y) \ge \Phi_t(x_{t+1}) + \frac{\mu}{2}\norm{y - x_{t+1}}^2 .
+\]
+\end{claim}
+
+\begin{proof}
+Local optimality of $x_{t+1}$ (the first-order optimality condition for
+minimizing the convex function $\Phi_t$ over the convex set $S$) says that
+\[
+  \ip{\nabla\Phi_t(x_{t+1})}{y - x_{t+1}} \ge 0 \qquad \forall y \in S .
+\]
+Strong convexity of $R$ implies strong convexity of $\Phi_t$, since $\Phi_t$
+differs from $R$ by a linear function. Hence
+\[
+  \Phi_t(y) \ge \Phi_t(x_{t+1}) + \ip{\nabla\Phi_t(x_{t+1})}{y - x_{t+1}}
+    + \frac{\mu}{2}\norm{y - x_{t+1}}^2
+  \ge \Phi_t(x_{t+1}) + \frac{\mu}{2}\norm{y - x_{t+1}}^2 . \qedhere
+\]
+\end{proof}
+
+\subsection{The regret of follow the regularized leader}\label{L23:sec:regret}
+
+\begin{claim}\label{L23:clm:pset}
+For any $p \in \R^n$ and $x, x' \in \R^n$,
+\[
+  \eta\ip{p}{x' - x} + \frac{\mu}{2}\norm{x' - x}^2
+  \ge -\frac{\eta^2}{2\mu}\norm{p}_*^2 .
+\]
+\end{claim}
+
+\begin{proof}
+\added{By the definition of the dual norm, $\ip{p}{x' - x} \ge
+-\norm{p}_*\norm{x' - x}$. With $s = \norm{x' - x}$ the left-hand side is
+therefore at least $-\eta\norm{p}_* s + \frac{\mu}{2}s^2$, a quadratic in $s$
+whose minimum, at $s = \eta\norm{p}_*/\mu$, is
+$-\frac{\eta^2}{2\mu}\norm{p}_*^2$.}
+\end{proof}
+
+\begin{lemma}\label{L23:lem:one-step}
+For every $t \ge 1$,
+\[
+  \Phi_t(x_{t+1}) - \Phi_{t-1}(x_t)
+  \ge \eta\ip{p_t}{x_t} - \frac{\eta^2}{2\mu}\norm{p_t}_*^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+By the definition \eqref{L23:eq:Phi}, and by \cref{L23:clm:sc-min} applied
+to $\Phi_{t-1}$ (whose minimizer over $S$ is $x_t$) with $y = x_{t+1}$,
+\[
+  \Phi_t(x_{t+1}) = \Phi_{t-1}(x_{t+1}) + \eta\ip{p_t}{x_{t+1}}
+  \ge \Phi_{t-1}(x_t) + \frac{\mu}{2}\norm{x_{t+1} - x_t}^2
+    + \eta\ip{p_t}{x_{t+1}} .
+\]
+Therefore
+\begin{align*}
+  \Phi_t(x_{t+1}) - \Phi_{t-1}(x_t)
+  &\ge \frac{\mu}{2}\norm{x_{t+1} - x_t}^2 + \eta\ip{p_t}{x_{t+1}} \\
+  &= \eta\ip{p_t}{x_t} + \frac{\mu}{2}\norm{x_{t+1} - x_t}^2
+     + \eta\ip{p_t}{x_{t+1} - x_t} \\
+  &\ge \eta\ip{p_t}{x_t} - \frac{\eta^2}{2\mu}\norm{p_t}_*^2 ,
+\end{align*}
+where the last step is \cref{L23:clm:pset} with $x = x_t$ and
+$x' = x_{t+1}$.
+\end{proof}
+
+\begin{claim}[Convergence of follow the regularized leader]\label{L23:clm:ftrl}
+If $\norm{p_t}_* \le L$ for all $t$, then for all $y \in S$,
+\begin{equation}\label{L23:eq:ftrl-bound}
+  \sum_{t=1}^{T}\ip{p_t}{x_t - y}
+  \le \frac{\eta T L^2}{2\mu} + \frac{1}{\eta}\Bigl(R(y) - \min_{x \in S}R(x)\Bigr).
+\end{equation}
+Let $D = \max_{x \in S}R(x) - \min_{x \in S}R(x)$. If we set
+$\eta = \sqrt{\frac{2\mu D}{L^2 T}}$, we get
+$\Regret(T) \le \sqrt{2DL^2T/\mu}$, so
+\begin{equation}\label{L23:eq:ftrl-average}
+  \frac{\Regret(T)}{T} \le \sqrt{\frac{2DL^2}{T\mu}} .
+\end{equation}
+\end{claim}
+
+\begin{proof}
+Summing \cref{L23:lem:one-step} over $t = 1, \dots, T$, the left-hand sides
+telescope:
+\[
+  \Phi_T(x_{T+1}) - \Phi_0(x_1)
+  \ge \sum_{t=1}^{T}\Bigl(\eta\ip{p_t}{x_t}
+    - \frac{\eta^2}{2\mu}\norm{p_t}_*^2\Bigr).
+\]
+The claim follows by plugging in $\Phi_0(x_1) = \min_{x \in S} R(x)$ and
+$\norm{p_t}_* \le L$, \added{and by using $\Phi_T(x_{T+1}) \le \Phi_T(y) =
+\eta\sum_{t=1}^{T}\ip{p_t}{y} + R(y)$, since $x_{T+1}$ minimizes $\Phi_T$
+over $S$. Rearranging and dividing by $\eta$ gives \eqref{L23:eq:ftrl-bound}.
+Taking the maximum over $y \in S$ turns the left-hand side into
+$\Regret(T)$ and bounds the last term by $D/\eta$. With the stated $\eta$,
+both terms equal $\sqrt{DL^2T/(2\mu)}$, so their sum is
+$\sqrt{2DL^2T/\mu}$.}
+\end{proof}
+
+\begin{remark}[Subgradient descent as a special case]\label{L23:rem:sgd}
+If $S = \R^n$, $\norm{\cdot} = \norm{\cdot}_2$ and
+$R(x) = \frac{\norm{x}^2}{2}$, we recover the subgradient descent algorithm
+(and essentially the same analysis). \added{In this case
+$x_{t+1} = \argmin_x \eta\sum_{i \le t}\ip{p_i}{x} + \frac12\norm{x}^2
+= -\eta\sum_{i \le t} p_i$, so $x_1 = 0$ and $x_{t+1} = x_t - \eta p_t$,
+which is the subgradient step when $p_t \in \partial f(x_t)$.}
+\end{remark}
+
+\subsection{Solving learning from experts: the entropy regularizer}\label{L23:sec:experts}
+
+Take a norm $\norm{\cdot}$ and a regularizer $R$ that is $1$-strongly convex
+with respect to $\norm{\cdot}$. We showed (\cref{L23:clm:ftrl} with
+$\mu = 1$) that if $\norm{p_t}_* \le L$ and
+$D = \max_{x \in S}R(x) - \min_{x \in S}R(x)$, then
+\[
+  \frac{\Regret(T)}{T} \le \sqrt{\frac{2DL^2}{T}} .
+\]
+So the average regret is at most $\epsilon$ when
+$T \ge \frac{2DL^2}{\epsilon^2}$. We want to apply this when
+\[
+  S = \Bigl\{x \ge 0 : \sum_i x_i = 1\Bigr\} \eqqcolon \Delta_n,
+  \qquad p_t(i) \in [0, 1] .
+\]
+
+\paragraph{The Euclidean regularizer.} If we use $\norm{\cdot}_2$ and
+$R(x) = \frac{\norm{x}^2}{2}$, we get $D \added{= \frac12 - \frac{1}{2n} \le} 1/2$ and
+$\added{L} \le \max_t\norm{p_t}_2 \le \sqrt n$, so we need
+$T \ge n/\epsilon^2$ to get average regret $\epsilon$. Can we do better if
+we choose another norm?
+
+\paragraph{Choosing the norm.}
+\begin{itemize}
+  \item Note that the simplex is \added{part of the unit sphere} of $\ell_1$, and
+    that $p_t \in [-1, 1]^n$ has $\norm{p_t}_\infty \le 1$, so it is bounded
+    in the dual norm.
+  \item So measuring $x$ in the $1$-norm and $p = p_t$ in the $\infty$-norm
+    has a chance to give a much smaller $L$, and hopefully does not blow up
+    $D$. Strong convexity of the regularizer implies that a large diameter
+    with respect to $\norm{\cdot}$ forces a large $D$, so this is at least
+    reasonable.
+  \item We need a regularizer that is $1$-strongly convex with respect to
+    $\norm{\cdot}_1$.
+\end{itemize}
+
+\begin{claim}\label{L23:clm:entropy}
+The (negative) entropy regularizer
+\[
+  R(x) = \sum_i x_i\log x_i \qquad (\text{where } 0\log 0 \coloneqq 0)
+\]
+is $1$-strongly convex with respect to $\norm{\cdot}_1$ on $\Delta_n$.
+\end{claim}
+
+Granting the claim:
+\begin{itemize}
+  \item $R$ is maximized when one coordinate is $1$ and the rest are $0$,
+    where $R(x) = 0$;
+  \item $R$ is minimized at $x = \frac{\1}{n}$, where
+    $R(x) = \sum_{i=1}^{n}\frac1n\log\frac1n = -\log n$.
+\end{itemize}
+\added{The first holds since $x_i\log x_i \le 0$ for $x_i \in [0,1]$. The
+second is Jensen's inequality for the concave function $\log$:
+$\sum_i x_i\log\frac{1}{x_i} \le \log\sum_{i : x_i > 0} x_i\cdot\frac{1}{x_i}
+\le \log n$.} So $D = \log n$ and $L = 1$, and the average regret is at most
+$\epsilon$ when
+\[
+  T \ge \frac{2\log n}{\epsilon^2} .
+\]
+Compare $T \ge n/\epsilon^2$ for the Euclidean regularizer.
+
+\begin{proof}[Proof of \cref{L23:clm:entropy}]
+We have $\nabla R(x)_i = 1 + \log x_i$, so
+\[
+  \nabla^2 R(x) = \diag(x)^{-1} \eqqcolon X^{-1} .
+\]
+We need $v^\top\bigl(\nabla^2 R(x)\bigr)v \ge \norm{v}_1^2$ for all $x$ and
+$v$, which follows from a simple calculation using the Cauchy--Schwarz
+inequality:
+\[
+  \norm{v}_1^2 = \Bigl(\sum_i\abs{v_i}\Bigr)^2
+  = \Bigl(\sum_i\frac{\abs{v_i}}{\sqrt{x_i}}\sqrt{x_i}\Bigr)^2
+  \le \Bigl(\sum_i\Bigl(\frac{\abs{v_i}}{\sqrt{x_i}}\Bigr)^2\Bigr)
+      \Bigl(\sum_i\sqrt{x_i}^{\,2}\Bigr)
+  = v^\top X^{-1}v\cdot\norm{x}_1 ,
+\]
+and $\norm{x}_1 = 1$ on $\Delta_n$.
+\added{Here $x$ ranges over the points of $\Delta_n$ with all $x_i > 0$,
+where $R$ is twice differentiable. To get strong convexity from the Hessian
+bound, take $x, y$ in this set and integrate
+$\frac{d^2}{ds^2}R(x + s(y-x)) = (y-x)^\top\nabla^2R(x + s(y-x))(y-x)
+\ge \norm{y - x}_1^2$ twice over $s \in [0,1]$. This gives
+$R(y) \ge R(x) + \ip{\nabla R(x)}{y - x} + \frac12\norm{y - x}_1^2$. The
+boundary of $\Delta_n$ follows by continuity.}
+\end{proof}
+
+\begin{remark}[The resulting algorithm]\label{L23:rem:mw}
+\added{With the entropy regularizer on $S = \Delta_n$, the update
+\eqref{L23:eq:ftrl} has a closed form. Write $c = \sum_{i \le t} p_i$.
+We minimize $\eta\ip{c}{x} + \sum_j x_j\log x_j$ subject to
+$\sum_j x_j = 1$. The Lagrange condition $\eta c_j + 1 + \log x_j = \lambda$
+gives
+\[
+  x_{t+1}(j) = \frac{e^{-\eta c_j}}{\sum_{l} e^{-\eta c_l}}
+  = \frac{\exp\bigl(-\eta\sum_{i \le t} p_i(j)\bigr)}
+         {\sum_{l}\exp\bigl(-\eta\sum_{i \le t} p_i(l)\bigr)} .
+\]
+So in round $t$ each expert's weight is multiplied by $e^{-\eta p_t(j)}$,
+and then the weights are renormalized. This is the multiplicative weights
+(or exponential weights, or Hedge) algorithm.}
+\end{remark}

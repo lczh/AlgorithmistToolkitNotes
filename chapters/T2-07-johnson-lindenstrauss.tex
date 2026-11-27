@@ -1,0 +1,214 @@
+\section{Metric Embeddings and the Johnson--Lindenstrauss Theorem}\label{sec:jl}
+
+Concentration on the sphere has a striking algorithmic consequence. Any $n$
+points in Euclidean space, of any dimension, can be mapped into
+$O(\epsilon^{-2}\log n)$ dimensions while all pairwise distances change by a
+factor of at most $1 + \epsilon$. This is the Johnson--Lindenstrauss
+theorem. The map is a scaled projection onto a random subspace, so we also
+discuss how to generate random subspaces with Gaussians. We end with a
+survey of algorithmic applications of dimension reduction.
+
+\subsection{Metric embeddings}\label{L18:sec:embeddings}
+
+We will get a very nice theorem, the Johnson--Lindenstrauss theorem, as a
+simple corollary of measure concentration. It is a first example of a very
+powerful algorithmic tool: metric embeddings.
+
+Let $d$ be any metric on a finite set $X = \{x_1, \dots, x_n\}$, and let
+$f : X \to \R^k$ be a map such that
+$\norm{f(x_i) - f(x_j)} \le d(x_i, x_j)$ for all $i, j$.
+
+\begin{definition}[Distortion]\label{L18:def:distortion}
+The \emph{distortion} of $f$ is the minimum $D$ for which
+\[
+\norm{f(x_i) - f(x_j)} \le d(x_i, x_j) \le D \norm{f(x_i) - f(x_j)}
+\quad\text{for all } i, j .
+\]
+\end{definition}
+
+\begin{claim}[Johnson--Lindenstrauss]\label{L18:clm:jl}
+The Euclidean metric on any finite set $X$ of $n$ points (in a space of any
+dimension) can be embedded with distortion $1 + \epsilon$ in $\R^k$ for
+$k = O(\epsilon^{\added{-2}}\log n)$.
+\end{claim}
+
+\begin{itemize}
+  \item If we lose the $\epsilon$ (that is, ask for distortion exactly $1$),
+    this becomes impossible for $k < n \added{{}- 1}$ in general.
+    \added{Any $n$ points lie in an affine subspace of dimension $n - 1$,
+    and the vertices of a regular simplex need all $n - 1$ dimensions.}
+  \item We need the assumption that the metric is Euclidean: not all metrics
+    can be embedded as distances in some Euclidean space.
+  \item The embedding will just be: let $y$ be the projection of $x$ onto a
+    random $k$-dimensional subspace, and return $cy$ for some fixed constant
+    $c$.
+\end{itemize}
+
+\subsection{The Johnson--Lindenstrauss theorem}\label{L18:sec:jl}
+
+Here is the precise statement.
+
+\begin{theorem}[Johnson--Lindenstrauss]\label{L18:thm:jl}
+Let $X = \{x_1, \dots, x_n\} \subseteq \R^m$, let $k = O(\log n/\epsilon^2)$,
+let $L \subseteq \R^m$ be a uniformly random $k$-dimensional subspace, let
+$y_1, \dots, y_n$ be the projections of the $x_i$ onto $L$, and let
+$y_i' = c y_i$ for a fixed constant
+$c = \Theta\bigl(\sqrt{\added{m/k}}\bigr)$. Then, with high probability,
+\begin{equation}\label{L18:eq:jl}
+\norm{x_i - x_j} \le \norm{y_i' - y_j'} \le (1 + \epsilon)\norm{x_i - x_j}
+\quad\text{for all } i, j .
+\end{equation}
+\end{theorem}
+
+Projecting a unit vector onto a
+random $k$-dimensional subspace of $\R^m$ leaves a vector of length about
+$\sqrt{k/m}$, so the rescaling factor that restores lengths is $\sqrt{m/k}$.
+\added{Note that the theorem normalizes the map so that it does not shrink
+distances, while \cref{L18:def:distortion} asks that it not stretch them.
+Dividing the $y_i'$ by $1 + \epsilon$ converts one into the other. So
+\eqref{L18:eq:jl} gives an embedding of distortion at most $1 + \epsilon$,
+which is \cref{L18:clm:jl}.}
+
+\paragraph{Proof idea.} Let
+\[
+f(x) = \sqrt{x_1^2 + \dots + x_k^2},
+\]
+the length of the projection of $x$ onto a fixed $k$-dimensional subspace
+(the span of the first $k$ coordinates). Let $M$ be the median of $f$ over
+the sphere. The function $f$ is Lipschitz, so it is tightly concentrated
+(\cref{L17:thm:lipschitz}): a random $x$ on the sphere has $f(x)$ very close to $M$.
+Instead of choosing a random $x$ and a fixed $k$-dimensional subspace, take
+a fixed $x$ and a random subspace; this is the same thing. So projection
+onto a random subspace is very likely to send a unit vector to something of
+length about $M$. Apply this to the vectors $x_i - x_j$ for all $i, j$.
+
+\begin{proof}[Proof sketch of \cref{L18:thm:jl}]
+\added{The function $f$ is $1$-Lipschitz, since $\abs{f(x) - f(x')} \le
+f(x - x') \le \norm{x - x'}$. So the concentration theorem of
+\cref{L17:thm:lipschitz} on $S^{m-1}$ gives $\Pr[\abs{f(x) - M} > t] \le 2e^{-mt^2/2}$
+for $x$ uniform on $S^{m-1}$. Also $M = \Theta(\sqrt{k/m})$, since
+$\E[f(x)^2] = k/m$ by symmetry and $f$ is concentrated around $M$ (once $k$
+is at least a large constant). For a fixed unit vector $u$, the length of its
+projection onto $L$ has the same distribution as $f(x)$. Taking $t =
+\epsilon M$,
+\[
+\Pr\bigl[\, \abs{\norm{P_L u} - M} > \epsilon M \,\bigr] \le 2e^{-m\epsilon^2
+M^2/2} = e^{-\Omega(\epsilon^2 k)} ,
+\]
+where $P_L$ is the orthogonal projection onto $L$. With $k = C\epsilon^{-2}\log
+n$ for a large constant $C$ this is less than $1/n^2$. There are fewer than
+$n^2/2$ unit vectors $u = (x_i - x_j)/\norm{x_i - x_j}$, so by a union bound,
+with probability at least $1/2$ every pair satisfies $(1 - \epsilon)M
+\norm{x_i - x_j} \le \norm{y_i - y_j} \le (1 + \epsilon)M\norm{x_i - x_j}$.
+Setting $c = 1/((1 - \epsilon)M) = \Theta(\sqrt{m/k})$ gives
+\eqref{L18:eq:jl} with $(1 + \epsilon)/(1 - \epsilon) = 1 + O(\epsilon)$ in
+place of $1 + \epsilon$. Now rescale $\epsilon$.}
+\end{proof}
+
+\subsection{Where do we get a random subspace?}\label{L18:sec:random-subspace}
+
+The algorithms for the applications below all say that we should embed our
+high-dimensional points into a low-dimensional space. This means that we
+actually need the embedding, not just the theorem that one exists. The proof
+was constructive(-ish): it said that a random subspace works. So how do we
+get a random subspace? First, how do we get a random point on the sphere?
+Answer: Gaussians.
+
+\subsubsection{Quick comments on Gaussians}\label{L18:sec:gaussians}
+
+Gaussians are really nice. A multivariate Gaussian has density
+\[
+f_X(x_1, \dots, x_n) = \frac{1}{(2\pi)^{n/2}\abs{\Sigma}^{1/2}}
+\exp\Bigl(-\frac12 (x - \mu)^\top \Sigma^{-1} (x - \mu)\Bigr)
+\]
+for a nonsingular matrix $\Sigma$ (the covariance matrix) and a vector $\mu$
+(the mean); here $\abs{\Sigma}$ is the determinant of $\Sigma$. We write
+$\cN(\mu, \Sigma)$ for this distribution.
+\begin{itemize}
+  \item The following operations on Gaussian variables yield other Gaussian
+    variables: projecting onto a lower-dimensional subspace; restricting to
+    a lower-dimensional subspace (conditional probabilities); applying any
+    linear map.
+  \item In particular, the coordinates of a Gaussian with $\Sigma = I$ are
+    independent one-dimensional Gaussians. So we can sample from
+    $\cN(0, I)$ by choosing each coordinate independently from a
+    one-dimensional Gaussian, and we can get other Gaussians by applying
+    linear maps.
+\end{itemize}
+
+\subsubsection{More on Gaussians}\label{L18:sec:more-gaussians}
+
+Gaussians let us get a random vector on the sphere. How?
+\begin{itemize}
+  \item When each coordinate is drawn from a Gaussian with mean $0$ and
+    variance $1$, most $n$-vectors have norm about $\sqrt n$.
+  \item So a Gaussian variable looks a lot like a random vector on the
+    (scaled) sphere. Other Gaussians give ellipsoids.
+  \item The central limit theorem just says that product distributions of
+    (nice enough) one-dimensional distributions look like Gaussians if we
+    take enough products. So cubes look like spheres too, and the Chernoff
+    bound is a concentration of measure theorem about discrete cubes
+    (\cref{L17:thm:chernoff}).
+\end{itemize}
+
+\subsubsection{Generating a random subspace}\label{L18:sec:generating}
+
+So we can get a random vector on the sphere by generating $n$
+one-dimensional Gaussians $g_1, \dots, g_n$ and returning $g/\norm{g}$.
+\added{This is uniform on the sphere since the density of $\cN(0, I)$
+depends only on $\norm{x}$. So the density is invariant under rotations, and so is
+the distribution of $g/\norm{g}$.}
+
+We can get a random $k$-dimensional subspace by generating $kn$
+one-dimensional Gaussians. Hint: projections of Gaussians are Gaussians, so
+this gives a random projection map.
+
+\begin{exercise}\label{L18:ex:subspace}
+How, and why, do $kn$ independent one-dimensional Gaussians give a
+uniformly random $k$-dimensional subspace of $\R^n$ (and a random projection
+map onto it)?
+\end{exercise}
+
+\subsection{Applications of Johnson--Lindenstrauss}\label{L18:sec:applications}
+
+There are tons of algorithmic applications of this theorem. It says that we
+can approximately answer questions about $m$-dimensional objects in a much
+lower-dimensional space. High-dimensional geometry questions often have
+complexity growing very quickly in the dimension, so ``dimension reduction''
+can be used to speed up almost any such algorithm. We give a few examples:
+proximity problems, sublinear storage and streaming algorithms, and online
+algorithms. See the survey by Piotr Indyk~\cite{indyk2001algorithmic} and its
+references for more on
+applications of Johnson--Lindenstrauss.
+
+\paragraph{Fast spectral sparsification.} Johnson--Lindenstrauss is an
+important part of the fast spectral sparsification algorithm
+(\cref{L10:sec:algorithmics,L11:sec:sparsify-reff}): we can compute \emph{all} effective resistances by
+computing norms of logarithmically many vectors. \added{The reason: with
+$L = B^\top C B$, we have $\Reff(u, v) = b_{uv}^\top L^\dagger b_{uv} = \norm{C^{1/2}
+B L^\dagger b_{uv}}^2$, since $L^\dagger L L^\dagger = L^\dagger$. So every effective resistance is a
+squared distance between two columns of the $m \times n$ matrix $C^{1/2} B
+L^\dagger$. A random projection $Q$ with $O(\log n/\epsilon^2)$ rows preserves all
+these distances up to $1 \pm \epsilon$, and the rows of $Q C^{1/2} B L^\dagger$ can be
+computed with one Laplacian solve each.}
+
+\paragraph{Proximity problems.} The input is a set $P$ of points in $\R^d$,
+and we want to compute some property defined only in terms of the distances
+between points in $P$: the closest pair, the furthest pair, a minimum
+spanning tree, a minimum-cost matching, many clustering problems, and so on.
+We can solve the problem approximately in the lower-dimensional space, much
+faster.
+
+\paragraph{Online problems.} Here we get the points as we go, and we have to
+create a data structure that answers some query quickly, is not too hard to
+construct, and answers queries quickly. Such data structures tend to have
+exponential dependence on the dimension, such as $(1/\epsilon)^d$, so
+dimension reduction \emph{really} helps.
+
+\paragraph{Sublinear storage and streaming.} For example, we get data in a
+stream and cannot store it all, but we want to be able to answer questions
+about it later: are there a lot of repeated entries? How are the counts
+distributed? The idea is to use ``sketches'' based on
+Johnson--Lindenstrauss and other such probabilistic techniques. Piotr Indyk
+has taught a class on this; again see his survey~\cite{indyk2001algorithmic} and
+its references.

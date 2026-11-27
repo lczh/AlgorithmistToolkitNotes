@@ -1,0 +1,376 @@
+\section{Polarity and Norms}\label{sec:polarity}
+
+Polarity is a way of turning a convex body inside out: the facets of a
+polytope become the vertices of its polar, and the other way around. We
+first define the polar of a polytope, then extend the definition to
+arbitrary convex bodies and check that the two definitions agree. With the
+separating hyperplane theorem we then prove that taking the polar twice gives
+back the body we started with. Finally, we see that polarity is the
+geometric face of duality for norms: the unit ball of the dual norm is the
+polar of the unit ball.
+
+\subsection{The polar of a polytope}\label{L12:sec:polar}
+\label{L12:sec:polar-polytope}
+
+Suppose we have a bounded polytope $C \subseteq \R^n$ that contains the
+origin \added{in its interior}.\footnote{\added{The rescaling to $b_i = 1$
+below needs every $b_i > 0$, which holds when the origin is an interior
+point.}} We can write it as the
+set of points satisfying some inequalities,
+\[
+  C = \{x \mid \ip{a_i}{x} \le b_i,\ i = 1, \dots, k\},
+\]
+and we can scale the inequalities so that, without loss of generality, all
+$b_i = 1$:
+\begin{equation}\label{L12:eq:polytope}
+  C = \{x \mid \ip{a_i}{x} \le 1,\ i = 1, \dots, k\} .
+\end{equation}
+We can then form a new polytope, called the \emph{polar} of $C$:
+\begin{equation}\label{L12:eq:polar-polytope}
+  C^* = \conv(a_1, \dots, a_k) .
+\end{equation}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x={(-0.42cm,-0.32cm)}, y={(1cm,0cm)}, z={(0cm,1cm)},
+  scale=1.4, line join=round]
+  \foreach \a in {-1,1} {
+    \foreach \b in {-1,1} {
+      \draw[gray] (\a,\b,-1) -- (\a,\b,1);
+      \draw[gray] (\a,-1,\b) -- (\a,1,\b);
+      \draw[gray] (-1,\a,\b) -- (1,\a,\b);
+    }
+  }
+  \foreach \s in {-1,1} {
+    \foreach \t in {-1,1} {
+      \foreach \u in {-1,1} {
+        \filldraw[fill=gray!40, fill opacity=0.45, draw=black, thin]
+          (\s,0,0) -- (0,\t,0) -- (0,0,\u) -- cycle;
+      }
+    }
+  }
+\end{tikzpicture}
+\caption{The cube $[-1,1]^3$ and, inside it, the octahedron whose vertices are the centers of
+the faces of the cube, $\conv(\pm\chi_1, \pm\chi_2, \pm\chi_3)$.
+\added{Since $[-1,1]^3 = \{x : \ip{\pm\chi_j}{x} \le 1,\ j = 1,2,3\}$, the
+octahedron is the polar of the cube by \eqref{L12:eq:polar-polytope}.}}
+\label{L12:fig:cube-octahedron}
+\end{figure}
+
+\begin{exercise}[properties of the polar]
+\label{L12:ex:polar-properties}
+Let $C$ and $C^*$ be as in \eqref{L12:eq:polytope} and
+\eqref{L12:eq:polar-polytope}.
+\begin{enumerate}[label=(\alph*)]
+  \item If $A \subseteq B$, what does this mean about $A^*$ and $B^*$?
+  \item What is $(C^*)^*$? We claim that $(C^*)^* \added{= C}$, to be
+    proved a little later, when we have more machinery (\cref{L13:thm:bipolar}).
+  \item How does the polar behave under scaling? What about under a change
+    of coordinates?
+  \item If $C$ is origin-symmetric, what does this say about $C^*$?
+  \item What does it mean if the polar is lower-dimensional? What about
+    unbounded?
+\end{enumerate}
+\end{exercise}
+
+\subsection{The polar of a convex body}\label{L12:sec:polar-general}
+
+It would be nice if our definition worked for any convex body, not just for
+polytopes.
+
+\begin{exercise}\label{L12:ex:polar-examples}
+What should the polar of the unit sphere be? What about the polar of a
+sphere of radius $r$? An ellipse? An ellipsoid?
+\end{exercise}
+
+The idea is that any convex body can be thought of as the intersection of a
+(possibly infinite) set of half-spaces, bounded by its \emph{supporting
+hyperplanes}. So we can think of the polar as the convex hull of a possibly
+infinite set of points, coming from all of the supporting hyperplanes.
+
+\begin{definition}[Polar]\label{L12:def:polar}
+The \emph{polar} of a convex body $C$ is
+\begin{equation}\label{L12:eq:polar}
+  C^* = \{x \in \R^n \mid \ip{x}{c} \le 1 \ \ \forall c \in C\} .
+\end{equation}
+\end{definition}
+
+\subsection{Do the two definitions match?}\label{L12:sec:polar-more}
+\label{L13:sec:match}
+
+Why does \cref{L12:def:polar} agree with the earlier definition in the case
+of polytopes? Let $C = \{x \mid \ip{a_i}{x} \le 1,\ i = 1, \dots, k\}$, so
+that by \eqref{L12:eq:polar-polytope} the old definition gives
+$C^* = \conv(a_1, \dots, a_k)$. By the new definition it is clear that
+$a_i \in C^*$ \added{(since $\ip{a_i}{c} \le 1$ for every $c \in C$)}. We need to check two things:
+\begin{itemize}
+  \item the polar is convex (good to know in general too!);
+    \added{it is an intersection of the half-spaces
+    $\{x : \ip{x}{c} \le 1\}$, and an intersection of convex sets is
+    convex. With $a_i \in C^*$, this gives
+    $\conv(a_1, \dots, a_k) \subseteq C^*$;}
+  \item the new definition does not add anything that is not in
+    $\conv(\added{a_1, \dots, a_k})$.
+\end{itemize}
+For the second point it is easier to start from the other end, with the
+polytope given by its vertices. In the claim below the roles of $C$ and $C^*$
+are therefore switched relative to \eqref{L12:eq:polytope} and
+\eqref{L12:eq:polar-polytope}: $C = \conv(a_1, \dots, a_k)$, and the original
+definition says that $C^* = \{x \mid \ip{a_i}{x} \le 1,\ i = 1, \dots, k\}$.
+Taking polars once more then gives the second point; this needs
+$(C^*)^* = C$, and so one more theorem first, the separating hyperplane
+theorem (\cref{L13:sec:separating}).
+
+\begin{claim}\label{L13:claim:definitions-match}
+\Cref{L12:def:polar} agrees with the original definition for polytopes:
+if $C$ is the polytope $\conv(a_1, \dots, a_k)$, then
+\[
+  \{x \in \R^n \mid \ip{x}{c} \le 1\ \forall c \in C\}
+  = \{x \mid \ip{a_i}{x} \le 1,\ i = 1, \dots, k\}.
+\]
+\end{claim}
+
+\begin{proof}
+Write
+\[
+  C^*_{\mathrm{old}} = \{x \mid \ip{a_i}{x} \le 1,\ i = 1, \dots, k\},
+  \qquad
+  C^*_{\mathrm{new}} = \{x \in \R^n \mid \ip{x}{c} \le 1\ \forall c \in
+  \conv(a_1, \dots, a_k)\}.
+\]
+Since every $a_i$ lies in $\conv(a_1, \dots, a_k)$, a point of
+$C^*_{\mathrm{new}}$ satisfies in particular $\ip{x}{a_i} \le 1$ for all $i$,
+so $C^*_{\mathrm{new}} \subseteq C^*_{\mathrm{old}}$.
+
+Conversely, let $x \in C^*_{\mathrm{old}}$ and $c \in \conv(a_1, \dots,
+a_k)$. Write $c = \sum_i \lambda_i a_i$ with $\lambda_i \ge 0$ for all $i$ and
+$\sum_i \lambda_i = 1$. Then
+\[
+  \ip{c}{x} = \sum_i \lambda_i \ip{a_i}{x} \le \sum_i \lambda_i = 1 ,
+\]
+so $x \in C^*_{\mathrm{new}}$. Hence
+$C^*_{\mathrm{old}} \subseteq C^*_{\mathrm{new}}$.
+\end{proof}
+
+\subsection{Separating hyperplanes and the polar of the polar}
+\label{L13:sec:separating}
+
+\begin{definition}[separating hyperplane]\label{L13:def:separating}
+Given a convex body $K \subseteq \R^n$ and a point $p$, a \emph{separating
+hyperplane} is a hyperplane that has $K$ on one side and $p$ on the other.
+That is, there is a vector $\eta$ such that
+\begin{itemize}
+  \item $\ip{\eta}{x} \le 1$ for all $x \in K$, and
+  \item $\ip{\eta}{p} \ge 1$.
+\end{itemize}
+The right-hand side could equally be $0$, or any other constant. The
+hyperplane is \emph{strongly separating} if the second inequality is
+strict (\cref{L13:fig:separating}).
+\end{definition}
+
+\begin{theorem}[separating hyperplane theorem]\label{L13:thm:separating}
+If $K$ is a convex body and $p \notin K$, there is a hyperplane that strongly
+separates them.
+\end{theorem}
+\proofomitted
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  \begin{scope}
+    \draw[thick] (0,0) ellipse (1.6 and 1.1);
+    \node at (-0.2,0.1) {$K$};
+    \draw[dashed] (1.05,-1.6) -- (2.35,1.0);
+    \fill (2.25,-0.55) circle (1.5pt) node[right] {$p$};
+  \end{scope}
+  \begin{scope}[xshift=6cm]
+    \draw[thick] (0,0) ellipse (1.6 and 1.1);
+    \node at (-0.2,0.1) {$K$};
+    \coordinate (q) at (1.4501,-0.4649);
+    \coordinate (p) at (2.1122,-0.9139);
+    \fill (p) circle (1.5pt) node[right] {$p$};
+    \draw[densely dashed] (q) -- (p);
+    \draw[dashed] ($(q)+(-0.7296,-1.0759)$) -- ($(q)+(0.7296,1.0759)$);
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: a hyperplane with $K$ on one
+side and $p$ on the other. Right: the hyperplane through the point of $K$
+nearest to $p$, perpendicular to the segment joining them; it touches $K$,
+and $p$ lies strictly on the other side.}
+\label{L13:fig:separating}
+\end{figure}
+
+With the separating hyperplane theorem in hand we can prove the claim
+$(C^*)^* = C$ from \cref{L12:ex:polar-properties}.
+
+\begin{theorem}\label{L13:thm:bipolar}
+If $K$ is a convex body \added{containing the origin}, then $K^{**} = K$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+By definition,
+\[
+  K^* = \{x \mid \ip{k}{x} \le 1\ \forall k \in K\},
+  \qquad
+  K^{**} = \{y \mid \ip{p}{y} \le 1\ \forall p \in K^*\}.
+\]
+If $y \in K$ and $p \in K^*$, then $\ip{y}{p} \le 1$ by the definition of
+$K^*$, for any such $p$. So $y \in K^{**}$, and thus $K \subseteq K^{**}$.
+
+For the other inclusion, suppose $y \in K^{**}$, that is,
+$\ip{p}{y} \le 1$ for all $p \in K^*$, but $y \notin K$. Let
+$\{x : \ip{v}{x} = 1\}$ be a strongly separating hyperplane for $y$ and $K$
+(\cref{L13:thm:separating}). Then $\ip{v}{k} \le 1$ for all $k \in K$, so
+$v \in K^*$. But $\ip{v}{y} > 1$ with $v \in K^*$, which is a contradiction.
+\end{proof}
+
+\begin{remark}\label{L13:rem:normalize}
+\added{The proof uses a strongly separating hyperplane whose right-hand side
+is exactly $1$, and this is where the origin must lie in $K$.
+\Cref{L13:thm:separating} gives $\eta$ and $c$ with $\ip{\eta}{x} \le c$ for
+all $x \in K$ and $\ip{\eta}{y} > c$. Since $0 \in K$, we have $c \ge 0$.
+Pick any $c'$ with $c < c' < \ip{\eta}{y}$ (so $c' > 0$) and set
+$v = \eta/c'$. Then $\ip{v}{x} \le c/c' \le 1$ on $K$ and $\ip{v}{y} > 1$.}
+\end{remark}
+
+\subsection{Norms and symmetric convex bodies}\label{L13:sec:norms}
+
+Many of the convex bodies we will talk about are \emph{origin-symmetric}:
+$x \in C \Rightarrow -x \in C$.
+
+Recall that a \emph{norm} on $\R^n$ is a map $q : \R^n \to \R$ such that
+\begin{enumerate}
+  \item $q(ax) = \abs{a}\, q(x)$ for $a \in \R$ (homogeneity);
+  \item $q(x + y) \le q(x) + q(y)$ (triangle inequality);
+  \item $q(x) \ge 0$ for all $x$ (nonnegativity; implied by 1 and 2);
+  \item $q(x) = 0$ if and only if $x = 0$ (positivity).
+\end{enumerate}
+There is a deep connection between norms and convex bodies, which makes
+convex geometry a powerful tool for functional analysis. Given a norm $q$, let
+\[
+  B_q = \{x \in \R^n \mid q(x) \le 1\}
+\]
+be the \emph{unit ball} of $q$.
+
+\begin{claim}\label{L13:claim:unit-ball}
+$B_q$ is a convex body.
+\end{claim}
+
+\begin{exercise}\label{L13:ex:unit-ball}
+Why?
+\end{exercise}
+
+Can the correspondence go the other way? That is, given a convex body $C$,
+can we produce a norm in which $C$ is the unit ball? There is an obvious
+restriction: $C$ must be origin-symmetric, because every unit ball is.
+
+\begin{definition}[Minkowski functional]\label{L13:def:minkowski-functional}
+The \emph{Minkowski functional} of an origin-symmetric convex body $C$ is the
+map $p_C : \R^n \to \R$ given by
+\[
+  p_C(x) = \added{\inf\{\lambda > 0 \mid x \in \lambda C\}}.
+\]
+We sometimes write $\norm{x}_C$ for $p_C(x)$.
+\end{definition}
+
+The Minkowski functional is a norm.
+
+\begin{exercise}\label{L13:ex:minkowski-norm}
+Check homogeneity, the triangle inequality and nonnegativity for $p_C$.
+\end{exercise}
+
+\subsubsection{Duals and the polar}\label{L13:sec:duals}
+
+From the definitions,
+\begin{equation}\label{L13:eq:body-from-norm}
+  C = \{x \mid \norm{x}_C \le 1\}.
+\end{equation}
+For any norm $q$ we can define its \emph{dual norm} by
+\[
+  q^*(x) = \sup_{v \ne 0} \frac{\ip{x}{v}}{q(v)} .
+\]
+Duality of norms corresponds to polarity of convex bodies. If $C = B_q$ is
+the unit ball of $q$, then
+\begin{equation}\label{L13:eq:dual-polar}
+  q^*(x) \le 1
+  \iff \ip{x}{v} \le 1 \ \forall v \text{ such that } q(v) \le 1
+  \iff x \in C^* ,
+\end{equation}
+so the unit ball of the dual norm is the polar of the unit ball:
+$B_{q^*} = (B_q)^*$.
+
+The important examples are the $\ell_p$ norms for $p \ge 1$,
+\[
+  \norm{x}_p \coloneqq \added{\Bigl(\sum_i \abs{x_i}^p\Bigr)^{1/p}} .
+\]
+Let $B_p^n$ be the unit ball in $\ell_p$. Then
+\begin{equation}\label{L13:eq:lp-dual}
+  (B_p^n)^* = B_q^n, \qquad \text{where } \frac1p + \frac1q = 1 .
+\end{equation}
+
+\begin{exercise}\label{L13:ex:lp-dual}
+Check \eqref{L13:eq:lp-dual}. (``I encourage you to check this!'')
+\end{exercise}
+
+\Cref{L13:fig:lp-balls,L13:fig:lp-dual} show some of these unit balls.
+For $p < 1$ the formula above does not define a norm, and its ``unit ball''
+is not convex.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \foreach \p/\lab [count=\i from 0] in {0.5/{p = 1/2}, 1/{p = 1}, 2/{p = 2},
+      3/{p = 3}, 4/{p = 4}, 5/{p = 5}, 10/{p = 10}, 100/{p = 100},
+      0/{p = \infty}} {
+    \pgfmathtruncatemacro{\col}{mod(\i,3)}
+    \pgfmathtruncatemacro{\row}{div(\i,3)}
+    \begin{scope}[xshift=\col*3.0cm, yshift=-\row*3.0cm]
+      \draw[gray!60,->] (-1.15,0) -- (1.15,0);
+      \draw[gray!60,->] (0,-1.15) -- (0,1.15);
+      \ifnum\i=8
+        \draw[thick] (-1,-1) rectangle (1,1);
+      \else
+        \draw[thick, domain=0:360, samples=721, variable=\t]
+          plot ({sign(cos(\t))*abs(cos(\t))^(2/\p)},
+                {sign(sin(\t))*abs(sin(\t))^(2/\p)});
+      \fi
+      \node at (0,-1.45) {$\lab$};
+    \end{scope}
+  }
+\end{tikzpicture}
+\caption{Unit balls $\{x \in \R^2 : \norm{x}_p \le 1\}$.
+For $p = 1/2$ the set is not convex and $\norm{\cdot}_{1/2}$ is not a norm.
+As $p$ grows, the ball fills out toward the square $B_\infty^2$.}
+\label{L13:fig:lp-balls}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \foreach \p/\q/\lab [count=\i from 0] in {1/0/{p = 1,\ q = \infty},
+      2/2/{p = q = 2}, 3/1.5/{p = 3,\ q = 3/2}, 4/1.3333/{p = 4,\ q = 4/3},
+      5/1.25/{p = 5,\ q = 5/4}, 10/1.1111/{p = 10,\ q = 10/9}} {
+    \pgfmathtruncatemacro{\col}{mod(\i,3)}
+    \pgfmathtruncatemacro{\row}{div(\i,3)}
+    \begin{scope}[xshift=\col*3.2cm, yshift=-\row*3.1cm]
+      \draw[gray!60,->] (-1.15,0) -- (1.15,0);
+      \draw[gray!60,->] (0,-1.15) -- (0,1.15);
+      \ifnum\i=0
+        \draw[thick] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+        \draw[thick, dashed] (-1,-1) rectangle (1,1);
+      \else
+        \draw[thick, domain=0:360, samples=361, variable=\t]
+          plot ({sign(cos(\t))*abs(cos(\t))^(2/\p)},
+                {sign(sin(\t))*abs(sin(\t))^(2/\p)});
+        \draw[thick, dashed, domain=0:360, samples=361, variable=\t]
+          plot ({sign(cos(\t))*abs(cos(\t))^(2/\q)},
+                {sign(sin(\t))*abs(sin(\t))^(2/\q)});
+      \fi
+      \node[align=center] at (0,-1.5) {$\lab$};
+    \end{scope}
+  }
+\end{tikzpicture}
+\caption{Dual pairs: $B_p^2$ (solid) and its polar $B_q^2$ (dashed), with
+$1/p + 1/q = 1$. (For $p = q = 2$ the two curves coincide.)}
+\label{L13:fig:lp-dual}
+\end{figure}

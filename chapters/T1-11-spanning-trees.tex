@@ -1,0 +1,325 @@
+\section{Spanning Trees and the Matrix-Tree Theorem}\label{sec:spanning-trees}
+
+Kirchhoff's matrix-tree theorem expresses the number of spanning trees of a
+graph through its Laplacian. After some linear algebra facts, this section
+proves the theorem, first for trees and then for general graphs. It then
+gives one more application of the electrical view of \cref{sec:electrical}:
+the probability that an edge belongs to a uniformly random spanning tree is
+exactly the edge's effective resistance.
+
+\subsection{Some useful linear algebra facts}\label{L12:sec:linalg}
+
+In this subsection only, $A$ and $B$ denote arbitrary matrices; from
+\cref{L12:sec:mtt} on, $B$ is again the incidence matrix of a graph. Let $A$
+be $n\times m$ and let $B$ be $m\times n$.
+
+\begin{claim}\label{L12:clm:det-swap}
+$\det(I_m + BA) = \det(I_n + AB)$.
+\end{claim}
+\proofomitted
+
+A rescaled version is sometimes useful: for $z \ne 0$,
+\begin{equation}\label{L12:eq:det-swap-z}
+  \det(zI_m + BA) = z^{m-n}\det(zI_n + AB) .
+\end{equation}
+\added{To see this, apply \cref{L12:clm:det-swap} to $A$ and $B/z$:
+$\det(zI_m + BA) = z^m\det(I_m + (B/z)A) = z^m\det(I_n + A(B/z)) =
+z^{m-n}\det(zI_n + AB)$.}
+
+\begin{lemma}[Matrix determinant lemma]\label{L12:lem:mdl}
+If $A$ is an invertible $n\times n$ matrix and $v \in \R^n$, then
+\begin{equation}\label{L12:eq:mdl}
+  \det(A + vv^\top) = (1 + v^\top A^{-1}v)\det(A) .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+\added{Write $\det(A + vv^\top) = \det(A)\det(I_n + (A^{-1}v)v^\top)$. By
+\cref{L12:clm:det-swap} with the $n\times 1$ matrix $A^{-1}v$ and the
+$1\times n$ matrix $v^\top$, the last determinant is
+$\det(I_1 + v^\top A^{-1}v) = 1 + v^\top A^{-1}v$.}
+\end{proof}
+
+\begin{theorem}[Cauchy--Binet]\label{L12:thm:cauchy-binet}
+Let $A$ be $n\times m$ and $B$ be $m\times n$ with $m \ge n$. Then
+\begin{equation}\label{L12:eq:cauchy-binet}
+  \det(AB) = \sum_{S\subseteq[m],\ \abs{S} = n} \det(A_S)\det(B_S),
+\end{equation}
+where $A_S$ is the $n\times n$ submatrix of $A$ formed by the columns in $S$,
+and $B_S$ the submatrix of $B$ formed by the rows in $S$.
+\end{theorem}
+\proofomitted
+
+The special case we need is $B = A^\top$:
+\begin{equation}\label{L12:eq:cauchy-binet-special}
+  \det(AA^\top) = \sum_{S\subseteq[m],\ \abs{S} = n} \det(A_S)^2 .
+\end{equation}
+
+\subsection{The matrix-tree theorem}\label{L12:sec:mtt}
+\label{L12:sec:trees}
+
+How many spanning trees does a graph $G$ have?
+\Cref{L12:fig:spanning-trees} shows a graph on six vertices together with all
+of its spanning trees; there are eleven of them. Throughout this section
+$\kappa(G)$ denotes the number of spanning trees of $G$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.55cm,
+  dot/.style={circle, fill, inner sep=0.9pt}]
+  \begin{scope}[scale=2, every node/.style={font=\scriptsize}]
+    \coordinate (v1) at (0,2); \coordinate (v2) at (1,2);
+    \coordinate (v3) at (0,1); \coordinate (v4) at (1,1);
+    \coordinate (v5) at (0,0); \coordinate (v6) at (1,0);
+    \draw[thick] (v1)--(v2) (v1)--(v3) (v1)--(v4) (v3)--(v4)
+      (v3)--(v5) (v4)--(v6) (v5)--(v6);
+    \foreach \w in {1,...,6} \node[circle, fill, inner sep=1.6pt] at (v\w) {};
+    \node[above left] at (v1) {$1$}; \node[above right] at (v2) {$2$};
+    \node[left] at (v3) {$3$}; \node[right] at (v4) {$4$};
+    \node[below left] at (v5) {$5$}; \node[below right] at (v6) {$6$};
+  \end{scope}
+  \foreach \px/\py/\E in {
+      4/2.6/{1/2,1/4,3/5,4/6,5/6},
+      5.8/2.6/{1/2,1/3,3/5,4/6,5/6},
+      7.6/2.6/{1/2,1/4,3/4,4/6,5/6},
+      9.4/2.6/{1/2,1/4,3/4,3/5,4/6},
+      11.2/2.6/{1/2,1/4,3/4,3/5,5/6},
+      13.0/2.6/{1/2,1/3,3/4,4/6,5/6},
+      4.9/-0.6/{1/2,1/3,3/4,3/5,4/6},
+      6.7/-0.6/{1/2,1/3,3/4,3/5,5/6},
+      8.5/-0.6/{1/2,1/3,1/4,4/6,5/6},
+      10.3/-0.6/{1/2,1/3,1/4,3/5,4/6},
+      12.1/-0.6/{1/2,1/3,1/4,3/5,5/6}} {
+    \begin{scope}[shift={(\px,\py)}]
+      \coordinate (v1) at (0,2); \coordinate (v2) at (1,2);
+      \coordinate (v3) at (0,1); \coordinate (v4) at (1,1);
+      \coordinate (v5) at (0,0); \coordinate (v6) at (1,0);
+      \draw[gray!35] (v1)--(v2) (v1)--(v3) (v1)--(v4) (v3)--(v4)
+        (v3)--(v5) (v4)--(v6) (v5)--(v6);
+      \foreach \u/\v in \E { \draw[thick] (v\u)--(v\v); }
+      \foreach \w in {1,...,6} \node[dot] at (v\w) {};
+    \end{scope}
+  }
+\end{tikzpicture}
+\caption{A graph on six vertices (left) and its eleven spanning trees. In each small copy the tree edges are
+black and the other two edges are light gray.}
+\label{L12:fig:spanning-trees}
+\end{figure}
+
+\begin{theorem}[Kirchhoff's matrix-tree theorem]\label{L12:thm:mtt}
+Let $G$ be a graph with Laplacian eigenvalues
+$0 = \lambda_1 \le \lambda_2 \le \dots \le \lambda_n$. The number of spanning
+trees of $G$ is
+\begin{equation}\label{L12:eq:mtt-eigen}
+  \kappa(G) = \frac1n\lambda_2\cdots\lambda_n .
+\end{equation}
+\end{theorem}
+
+For $i \in V$, let $(L_G)_{ii}$ denote the $(n-1)\times(n-1)$ matrix obtained
+from $L_G$ by removing the $i$th row and the $i$th column. We will see that
+one can equivalently state the theorem as
+\begin{equation}\label{L12:eq:mtt-minor}
+  \kappa(G) = \det\bigl((L_G)_{ii}\bigr) \qquad\text{for every } i .
+\end{equation}
+This is the form we prove (\cref{L12:sec:mtt-trees,L12:sec:mtt-general}).
+\added{It implies \eqref{L12:eq:mtt-eigen}. Look at the coefficient of $x$ in
+the characteristic polynomial $\det(xI - L_G)$. It is $(-1)^{n-1}$ times the
+sum of the $n$ principal minors $\det((L_G)_{ii})$. It is also $(-1)^{n-1}$
+times the sum of all products of $n-1$ of the eigenvalues, which is
+$\lambda_2\cdots\lambda_n$ since $\lambda_1 = 0$. By
+\eqref{L12:eq:mtt-minor} every minor equals $\kappa(G)$, so
+$n\kappa(G) = \lambda_2\cdots\lambda_n$.} \added{For the graph of
+\cref{L12:fig:spanning-trees}, each of the six minors $\det((L_G)_{ii})$
+equals $11$, matching the eleven trees in the figure.}
+
+\begin{exercise}[warmup questions]\label{L12:ex:mtt-warmup}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+  \item Why is $\kappa(G)$ not given by $\det(L_G)$?
+  \item Why should $\det((L_G)_{ii}) = \det((L_G)_{jj})$?
+  \item Is the theorem obvious for a tree?
+\end{enumerate}
+\end{exercise}
+
+\subsection{Proof for trees}\label{L12:sec:mtt-trees}
+
+We first prove \eqref{L12:eq:mtt-minor} when $G$ is itself a tree, so that
+$\kappa(G) = 1$. Write $L = B^\top B$, where $B$ is the signed edge-vertex
+incidence matrix of \cref{L11:sec:laplacian-flow}. For a matrix $B$, write $B_{:,2:}$ for
+$B$ with its first column removed. Removing the first row and the first column of $L = B^\top B$ is
+the same as removing the first column of $B$ on both sides, so
+\begin{equation}\label{L12:eq:minor-factor}
+  \det(L_{11}) = \det\bigl(B_{:,2:}^\top B_{:,2:}\bigr)
+  = \det(B_{:,2:})^2 ,
+\end{equation}
+where $B_{:,2:}$ is square, of size $(n-1)\times(n-1)$, because a tree has
+$n-1$ edges.
+
+\begin{example}[Warmup: the path $P_5$]\label{L12:ex:path}
+For the path on five vertices $1, 2, 3, 4, 5$, with each edge $(j, j+1)$
+having head $j+1$ and tail $j$,
+\[
+  L = \begin{pmatrix}
+    1 & -1 & 0 & 0 & 0\\
+    -1 & 2 & -1 & 0 & 0\\
+    0 & -1 & 2 & -1 & 0\\
+    0 & 0 & -1 & 2 & -1\\
+    0 & 0 & 0 & -1 & 1
+  \end{pmatrix},
+  \qquad
+  B = \begin{pmatrix}
+    -1 & 1 & 0 & 0 & 0\\
+    0 & -1 & 1 & 0 & 0\\
+    0 & 0 & -1 & 1 & 0\\
+    0 & 0 & 0 & -1 & 1
+  \end{pmatrix}.
+\]
+Removing the first column of $B$ leaves a lower triangular matrix with $1$s
+on the diagonal, so $\det(L_{11}) = \det(B_{:,2:})^2 = 1$.
+\end{example}
+
+\paragraph{General trees.} For a general tree, order the vertices so that,
+after the first column is eliminated, the matrix has $1$s on the diagonal.
+\added{Root the tree at the first vertex. Orient each edge so that its head
+is the child (entry $+1$) and its tail is the parent (entry $-1$). Number the
+vertices so that every parent comes before its children, and list each edge
+in the row of its child. After the root's column is removed, the row of the
+edge into vertex $j$ has its $+1$ in column $j$ and its $-1$ in an earlier
+column (the parent's). So the matrix is lower triangular with $1$s on the
+diagonal.} Permuting the vertices might change the sign of
+$\det(B_{:,2:})$, but we square it, so this does not matter, and again
+\[
+  \det(L_{11}) = \det(B_{:,2:})^2 = 1 .
+\]
+\Cref{L12:fig:tree} shows an example. \added{Rooting the tree
+at any vertex $i$ gives $\det((L_G)_{ii}) = 1$ in the same way.}
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.4\linewidth}
+\centering
+\begin{tikzpicture}[scale=0.9,
+  vtx/.style={circle, draw, inner sep=1pt, minimum size=12pt, font=\scriptsize}]
+  \node[vtx] (0) at (0,0) {$0$};
+  \node[vtx] (1) at (-1.5,-1.4) {$1$};
+  \node[vtx] (2) at (1.5,-1.4) {$2$};
+  \node[vtx] (3) at (-2.2,-2.8) {$3$};
+  \node[vtx] (4) at (-0.8,-2.8) {$4$};
+  \node[vtx] (5) at (0.8,-2.8) {$5$};
+  \node[vtx] (6) at (2.2,-2.8) {$6$};
+  \draw (0)--(1) (0)--(2) (1)--(3) (1)--(4) (2)--(5) (2)--(6);
+\end{tikzpicture}
+\end{minipage}%
+\begin{minipage}{0.5\linewidth}
+\[
+  B = \begin{pmatrix}
+    -1 & 1 & 0 & 0 & 0 & 0 & 0\\
+    -1 & 0 & 1 & 0 & 0 & 0 & 0\\
+    0 & -1 & 0 & 1 & 0 & 0 & 0\\
+    0 & -1 & 0 & 0 & 1 & 0 & 0\\
+    0 & 0 & -1 & 0 & 0 & 1 & 0\\
+    0 & 0 & -1 & 0 & 0 & 0 & 1
+  \end{pmatrix}
+\]
+\end{minipage}
+\caption{A tree with root $0$ and its incidence matrix (columns indexed by
+the vertices $0, \dots, 6$). Without its first column, $B$
+is lower triangular with $1$s on the diagonal.}
+\label{L12:fig:tree}
+\end{figure}
+
+\subsection{Proof for general graphs}\label{L12:sec:mtt-general}
+
+The general matrix-tree theorem now follows by applying the special case
+\eqref{L12:eq:cauchy-binet-special} of the Cauchy--Binet theorem to the
+submatrices of $B$ of size $n-1$. \added{Let $G$ be connected (otherwise
+both sides of \eqref{L12:eq:mtt-minor} are~$0$), and let $B_{:,-i}$ be $B$
+with column $i$ removed, an $m\times(n-1)$ matrix. Then
+$(L_G)_{ii} = B_{:,-i}^\top B_{:,-i}$ as in \eqref{L12:eq:minor-factor}, so
+by \eqref{L12:eq:cauchy-binet-special}
+\[
+  \det\bigl((L_G)_{ii}\bigr) = \sum_{S\subseteq E,\ \abs{S} = n-1}
+  \det\bigl(B_{S,-i}\bigr)^2 ,
+\]
+where $B_{S,-i}$ consists of the rows of $B_{:,-i}$ indexed by the edges in
+$S$. If the $n-1$ edges in $S$ form a spanning tree, $B_{S,-i}$ is the matrix
+of \cref{L12:sec:mtt-trees} for that tree, and $\det(B_{S,-i})^2 = 1$. If
+they do not, the graph $(V, S)$ is disconnected, since a connected graph on
+$n$ vertices with $n-1$ edges is a tree. Let $W$ be the vertex set of a
+component that does not contain $i$. Every edge of $S$ has either both
+endpoints in $W$ or none, so the columns of $B_{S,-i}$ indexed by $W$ add up
+to zero, and $\det(B_{S,-i}) = 0$. So the sum just counts the spanning trees
+of $G$.}
+
+\paragraph{A self-contained proof.} One can also give a self-contained proof
+by induction. For weighted graphs, count each tree as
+the product of its edge weights, so that the claim becomes
+$\sum_T\prod_{e\in T} w_e = \det((L_G)_{ii})$, the sum over spanning trees
+$T$. Break the trees into those containing a fixed edge $e$ and those not
+containing $e$, and check what happens to both sides of the equation.
+\proofomitted[only this outline was given]
+
+\subsection{Random spanning trees and effective resistance}\label{L12:sec:trees-reff}
+
+\begin{theorem}\label{L12:thm:tree-reff}
+Let $G$ be a connected unweighted graph, let $T$ be a uniformly random
+spanning tree of $G$, and let $e = (s,t)$ be an edge. Then
+\[
+  \Pr[e \in T] = \Reff(e) .
+\]
+\end{theorem}
+
+So the probability that a given edge belongs to a random spanning tree is
+its effective resistance.
+
+\begin{proof}
+The spanning trees of $G$ that do not contain $e$ are exactly the spanning
+trees of $G \setminus e$, so
+\[
+  \Pr[e \in T] = 1 - \frac{\kappa(G\setminus e)}{\kappa(G)} .
+\]
+\added{If $G \setminus e$ is disconnected, then $e$ lies in every spanning
+tree and all of any current from $s$ to $t$ must cross $e$, so both sides
+equal~$1$. Assume from now on that $G\setminus e$ is connected.} Fix a vertex
+$i \notin \{s,t\}$ (there is one, since $G\setminus e$ is connected and
+has no multiple edges). Since $L_G = L_{G\setminus e} + b_{st}b_{st}^\top$, removing
+row and column $i$ gives
+\[
+  (L_G)_{ii} = (L_{G\setminus e})_{ii} + b_{st}b_{st}^\top ,
+\]
+where now $b_{st} = \chi_s - \chi_t$ stands for the vector with the $i$th
+coordinate removed. By the matrix-tree theorem in the form
+\eqref{L12:eq:mtt-minor}, and the matrix determinant lemma
+(\cref{L12:lem:mdl}) applied with $A = (L_{G\setminus e})_{ii}$ (invertible,
+because its determinant is $\kappa(G\setminus e) > 0$),
+\[
+  \frac{\kappa(G\setminus e)}{\kappa(G)}
+  = \frac{\det\bigl((L_{G\setminus e})_{ii}\bigr)}{\det\bigl((L_G)_{ii}\bigr)}
+  = \frac{1}{1 + b_{st}^\top(L_{G\setminus e})_{ii}^{-1}b_{st}} .
+\]
+Let $R = b_{st}^\top(L_{G\setminus e})_{ii}^{-1}b_{st}$. Then
+\[
+  \Pr[e \in T] = 1 - \frac{1}{1+R} = \frac{R}{1+R}
+  = \frac{1}{1/R + 1/1} = \Reff(e) .
+\]
+\added{The last step uses two facts. First, $R$ is the effective resistance
+between $s$ and $t$ in $G\setminus e$. To see this, let $\psi$ be potentials
+for one unit of current from $s$ to $t$ in $G\setminus e$, shifted so that
+$\psi(i) = 0$. Then the terms with $\psi(i)$ drop out of the equations
+$L_{G\setminus e}\psi = b_{st}$ at the vertices other than $i$. So these
+equations say $(L_{G\setminus e})_{ii}\psi' = b_{st}$, where $\psi'$ is
+$\psi$ without its $i$th coordinate, and
+$R = b_{st}^\top\psi' = \psi(s) - \psi(t)$ is the effective resistance.
+Second, $G$ is just $G\setminus e$ in parallel with the unit resistor $e$
+between $s$ and $t$. So its effective resistance between $s$ and $t$ is
+$1/(1/R + 1/1)$, as in the triangle example, \cref{L11:ex:triangle}.}
+\end{proof}
+
+\begin{example}\label{L12:ex:tree-reff}
+\added{In the graph of \cref{L12:fig:spanning-trees}, the edge $(3,4)$ lies
+in $6$ of the $11$ spanning trees. Its effective resistance is also $6/11$:
+the edge is a unit resistor in parallel with the path $3, 1, 4$ (resistance
+$2$) and the path $3, 5, 6, 4$ (resistance $3$), giving
+$1/(1 + \frac12 + \frac13) = 6/11$. The pendant edge $(1,2)$ is a bridge; it
+lies in all $11$ trees and has effective resistance~$1$.}
+\end{example}

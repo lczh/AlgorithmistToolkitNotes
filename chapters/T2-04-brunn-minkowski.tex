@@ -1,0 +1,593 @@
+\section{The Brunn--Minkowski Inequality and Its Applications}\label{sec:brunn-minkowski}
+
+The Brunn--Minkowski inequality bounds the volume of a Minkowski sum
+$A + B$ from below in terms of the volumes of $A$ and $B$. It says that
+$\vol^{1/n}$ is concave with respect to Minkowski sums. We define Minkowski
+sums, prove the inequality, and then draw three consequences. Brunn's
+theorem: the $(n-1)$-dimensional volumes of the parallel slices of a convex
+body, raised to the power $1/(n-1)$, form a concave function. The
+isoperimetric inequality: among bodies of a given volume, Euclidean balls
+have the smallest surface area. Gr\"unbaum's theorem: every hyperplane
+through the centroid of a convex body leaves at least a $1/e$ fraction of
+the volume on each side.
+
+\subsection{Minkowski sums}\label{L14:sec:minkowski}
+
+\begin{definition}[Minkowski sum]\label{L14:def:minkowski-sum}
+For $A, B \subseteq \R^n$, the \emph{Minkowski sum} $A + B$ is
+\[
+  A + B = \{a + b \mid a \in A,\ b \in B\}.
+\]
+\end{definition}
+
+We also write $\lambda A = \{\lambda a \mid a \in A\}$. \Cref{L14:fig:minkowski} shows two examples.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  \begin{scope}
+    \draw[->] (-0.2,0) -- (1.5,0);
+    \draw[->] (0,-0.2) -- (0,1.5);
+    \filldraw[fill=gray!25] (1,0) -- (1,1) -- (0,1) -- cycle;
+    \node at (0.7,-0.45) {$A$};
+  \end{scope}
+  \node at (2,0.6) {$+$};
+  \begin{scope}[xshift=2.6cm]
+    \draw[->] (-0.2,0) -- (1.5,0);
+    \draw[->] (0,-0.2) -- (0,1.5);
+    \filldraw[fill=gray!25] (0,0) -- (1,0) -- (0,1) -- cycle;
+    \node at (0.7,-0.45) {$B$};
+  \end{scope}
+  \node at (4.6,0.6) {$=$};
+  \begin{scope}[xshift=5.2cm]
+    \draw[->] (-0.2,0) -- (2.5,0);
+    \draw[->] (0,-0.2) -- (0,2.5);
+    \filldraw[fill=gray!25] (1,0) -- (2,0) -- (2,1) -- (1,2) -- (0,2)
+      -- (0,1) -- cycle;
+    \node at (1.2,-0.45) {$A + B$};
+  \end{scope}
+  \begin{scope}[xshift=9.6cm, yshift=0.9cm]
+    \draw[thick] (-0.8,-0.8) rectangle (0.8,0.8);
+    \fill (0,0) circle (1pt);
+    \node at (1.15,0) {$+$};
+    \draw[thick] (1.75,0) circle (0.3);
+    \fill (1.75,0) circle (1pt);
+    \node at (2.35,0) {$=$};
+    \begin{scope}[xshift=3.9cm]
+      \draw[thick, rounded corners=8.5pt] (-1.1,-1.1) rectangle (1.1,1.1);
+      \draw[densely dotted] (-0.8,-1.1) -- (-0.8,1.1);
+      \draw[densely dotted] (0.8,-1.1) -- (0.8,1.1);
+      \draw[densely dotted] (-1.1,-0.8) -- (1.1,-0.8);
+      \draw[densely dotted] (-1.1,0.8) -- (1.1,0.8);
+      \fill (0,0) circle (1pt);
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}
+\caption{Minkowski sums. Left: two triangles. Right: a square plus a small
+disk centered at the origin is the square with its sides pushed out by the
+radius and its corners rounded.}
+\label{L14:fig:minkowski}
+\end{figure}
+
+\subsection{The Brunn--Minkowski inequality}\label{L14:sec:bm}
+
+The Brunn--Minkowski inequality seems simple, but it implies a lot of
+important things; some regard it as the beginning of modern convex geometry.
+
+The question is: can we bound $\vol(A + B)$ in terms of $\vol(A)$ and
+$\vol(B)$?
+\begin{itemize}
+  \item Easy: $\vol(A + B) \ge \max\bigl(\vol(A), \vol(B)\bigr)$.
+    \added{(Any translate $A + b$ with $b \in B$ lies in $A + B$ and has
+    the volume of $A$; similarly for $B$.)}
+  \item Can we do better? Can we say $\vol(A + B) \ge \vol(A) + \vol(B)$?
+    This seems reasonable, even pretty weak: consider $A + A$.
+    \added{For convex $A$, $A + A = 2A$ has volume $2^n\vol(A)$, much more
+    than $2\vol(A)$.} Is there a quick proof?
+  \item What is the right stronger statement? It should be possible to take
+    $n$-th roots and still have a true statement.
+\end{itemize}
+Let us check this for boxes.
+
+\begin{claim}[Brunn--Minkowski for boxes]\label{L14:claim:boxes}
+If $A$ and $B$ are boxes in $\R^n$ \added{with sides parallel to the
+coordinate axes}, then
+\[
+  \vol(A + B)^{1/n} \ge \vol(A)^{1/n} + \vol(B)^{1/n} .
+\]
+\end{claim}
+
+\begin{proof}
+Let the side lengths be $a_1, \dots, a_n$ and $b_1, \dots, b_n$
+respectively. The side lengths of $A + B$ are $a_1 + b_1, \dots, a_n + b_n$,
+so we want to show that
+\[
+  \Bigl(\prod_{i=1}^n (a_i + b_i)\Bigr)^{1/n}
+  \ge \Bigl(\prod_{i=1}^n a_i\Bigr)^{1/n}
+    + \Bigl(\prod_{i=1}^n b_i\Bigr)^{1/n} .
+\]
+Dividing,
+\begin{align*}
+  \frac{\bigl(\prod_{i=1}^n a_i\bigr)^{1/n}
+        + \bigl(\prod_{i=1}^n b_i\bigr)^{1/n}}
+       {\bigl(\prod_{i=1}^n (a_i + b_i)\bigr)^{1/n}}
+  &= \frac{\bigl(\prod_{i=1}^n a_i\bigr)^{1/n}}
+          {\bigl(\prod_{i=1}^n (a_i + b_i)\bigr)^{1/n}}
+   + \frac{\bigl(\prod_{i=1}^n b_i\bigr)^{1/n}}
+          {\bigl(\prod_{i=1}^n (a_i + b_i)\bigr)^{1/n}} \\
+  &= \prod_{i=1}^n \Bigl(\frac{a_i}{a_i + b_i}\Bigr)^{1/n}
+   + \prod_{i=1}^n \Bigl(\frac{b_i}{a_i + b_i}\Bigr)^{1/n} \\
+  &\le \frac1n \sum_{i=1}^n \frac{a_i}{a_i + b_i}
+     + \frac1n \sum_{i=1}^n \frac{b_i}{a_i + b_i} = 1 ,
+\end{align*}
+\added{where the inequality is the inequality of arithmetic and geometric
+means, applied to each of the two products.}
+\end{proof}
+
+\begin{theorem}[Brunn--Minkowski]\label{L14:thm:bm}
+For any (sufficiently nice) $A, B \subseteq \R^n$,
+\begin{equation}\label{L14:eq:bm}
+  \vol(A + B)^{1/n} \ge \vol(A)^{1/n} + \vol(B)^{1/n} .
+\end{equation}
+\end{theorem}
+
+\begin{itemize}
+  \item Equality holds (more or less) only when $A$ is a translation of a
+    dilation of $B$.
+  \item An equivalent version: for $\lambda \in [0,1]$,
+    \begin{equation}\label{L14:eq:bm-lambda}
+      \vol\bigl(\lambda A + (1 - \lambda)B\bigr)^{1/n}
+      \ge \lambda\vol(A)^{1/n} + (1 - \lambda)\vol(B)^{1/n} .
+    \end{equation}
+  \item This says that ``$\vol^{1/n}$ is a concave function with respect to
+    Minkowski sum''.
+  \item We have already proved it for boxes.
+\end{itemize}
+
+\begin{exercise}\label{L14:ex:equivalent}
+Why are \eqref{L14:eq:bm} and \eqref{L14:eq:bm-lambda} equivalent?
+\added{One direction is immediate: applying
+\eqref{L14:eq:bm} to $\lambda A$ and $(1-\lambda)B$ and using
+$\vol(\lambda A)^{1/n} = \lambda\vol(A)^{1/n}$ gives
+\eqref{L14:eq:bm-lambda}.}
+\end{exercise}
+
+\subsection{Proof of the Brunn--Minkowski inequality}\label{L14:sec:bm-proof}
+
+\begin{proof}[Proof of \cref{L14:thm:bm}]
+We have already proved the inequality for boxes. So think of our body as a
+lot of little boxes, and prove the theorem by induction on the number of
+boxes in $A \cup B$. Formally, prove it for any finite collection of boxes
+\added{(with sides parallel to the axes and disjoint interiors)}, and then
+approximate any measurable set by a sequence of finite collections of boxes.
+
+Let
+\[
+  A^+ = A \cap \{x_n \ge 0\}, \quad A^- = A \cap \{x_n \le 0\}, \quad
+  B^+ = B \cap \{x_n \ge 0\}, \quad B^- = B \cap \{x_n \le 0\}.
+\]
+Translate $A$ and $B$ so that (\cref{L14:fig:bm-induction})
+\begin{enumerate}
+  \item $A$ has some pair of boxes separated by the hyperplane
+    $\{x_n = 0\}$, and
+  \item $\dfrac{\vol(A^+)}{\vol(A)} = \dfrac{\vol(B^+)}{\vol(B)}$.
+\end{enumerate}
+\added{Such translations exist. Two axis-parallel boxes with disjoint
+interiors have projections with disjoint interiors onto some coordinate axis.
+So after renaming coordinates they are separated by a hyperplane
+$\{x_n = c\}$, and we translate $A$ to make $c = 0$. If $A$ is a single box,
+exchange the roles of $A$ and $B$; if both are single boxes,
+\cref{L14:claim:boxes} applies. Then translate $B$ in the $x_n$ direction.
+The fraction $\vol(B \cap \{x_n \ge 0\})/\vol(B)$ varies continuously from
+$0$ to $1$, so by the intermediate value theorem it takes the value
+$\vol(A^+)/\vol(A)$.}
+
+Now $A^+ \cup B^+$ and $A^- \cup B^-$ both have fewer boxes than $A \cup B$,
+so we can assume the theorem for them. \added{A box cut by $\{x_n = 0\}$
+contributes one box to each side, and a box that is not cut contributes to
+only one side. So neither side has more boxes than before, and since a pair
+of boxes of $A$ is separated, each side has lost at least one.} Also,
+$A^+ + B^+$ and $A^- + B^-$ are disjoint. \added{The first lies in
+$\{x_n \ge 0\}$ and the second in $\{x_n \le 0\}$, so they meet only in the
+hyperplane $\{x_n = 0\}$, which has volume zero.} So
+\[
+  \vol(A + B) \ge \vol(A^+ + B^+) + \vol(A^- + B^-) .
+\]
+The rest is just a simple calculation. By induction, and then by condition~2,
+which gives $\frac{\vol(B^+)}{\vol(A^+)} = \frac{\vol(B)}{\vol(A)} =
+\frac{\vol(B^-)}{\vol(A^-)}$ \added{(the last equality since
+$\vol(A^-) = \vol(A) - \vol(A^+)$, and similarly for $B$)},
+\begin{align*}
+  \vol(A + B)
+  &\ge \vol(A^+ + B^+) + \vol(A^- + B^-) \\
+  &\ge \bigl(\vol(A^+)^{1/n} + \vol(B^+)^{1/n}\bigr)^n
+     + \bigl(\vol(A^-)^{1/n} + \vol(B^-)^{1/n}\bigr)^n \\
+  &= \vol(A^+)\biggl(1 + \Bigl(\frac{\vol(B^+)}{\vol(A^+)}\Bigr)^{1/n}
+     \biggr)^n
+   + \vol(A^-)\biggl(1 + \Bigl(\frac{\vol(B^-)}{\vol(A^-)}\Bigr)^{1/n}
+     \biggr)^n \\
+  &= \bigl(\vol(A^+) + \vol(A^-)\bigr)
+     \biggl(1 + \Bigl(\frac{\vol(B)}{\vol(A)}\Bigr)^{1/n}\biggr)^n \\
+  &= \bigl(\vol(A)^{1/n} + \vol(B)^{1/n}\bigr)^n .
+\end{align*}
+Taking $n$-th roots gives \eqref{L14:eq:bm}.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.85]
+  \begin{scope}
+    \draw[fill=gray!35] (0,0.3) rectangle (1.0,1.5);
+    \draw[fill=gray!10] (1.0,-1.0) rectangle (2.5,1.2);
+    \draw[fill=gray!35] (0.2,-0.925) rectangle (1.0,-0.3);
+    \draw[very thick] (-0.6,0) -- (3.0,0);
+    \node at (3.0,1.1) {$A$};
+    \node at (-0.4,0.45) {$A^+$};
+    \node at (-0.4,-0.45) {$A^-$};
+  \end{scope}
+  \begin{scope}[xshift=6.5cm]
+    \draw[fill=gray!10] (0,-1.2) rectangle (1.0,0.6);
+    \draw[fill=gray!10] (1.0,-0.3) rectangle (2.2,1.2);
+    \draw[fill=gray!10] (2.2,-0.4) rectangle (2.8,1.1);
+    \draw[very thick] (-0.6,0) -- (3.3,0);
+    \node at (3.4,1.1) {$B$};
+    \node at (-0.4,0.45) {$B^+$};
+    \node at (-0.4,-0.45) {$B^-$};
+  \end{scope}
+\end{tikzpicture}
+\caption{The inductive step in a small example: $A$ and $B$ are finite unions
+of boxes, translated so that the hyperplane $\{x_n = 0\}$ (thick line)
+separates two boxes of $A$ (darker) and splits $A$ and $B$ in the same volume
+ratio (here $3 : 2$ for both).}
+\label{L14:fig:bm-induction}
+\end{figure}
+
+We now turn to the applications, starting with the volumes of the parallel
+slices of a convex body.
+
+\subsection{Volumes of parallel slices}\label{L15:sec:slices}
+
+Let $K \subseteq \R^n$ be a convex body. Let
+\[
+  K_t = K \cap \{x_1 = t\}, \qquad v_K(t) = \vol_{n-1}(K_t) .
+\]
+\Cref{L15:fig:slices} shows an example. What can you say about $v_K(t)$? It is
+concave in the example. Is it always? That seems reasonable: a ball in $\R^n$
+has a lot more volume near the equator than near the poles.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1]
+  \draw[thick, rotate=20] (0,0) ellipse (2 and 0.6);
+  \draw (-0.9,-0.853) -- (-0.9,0.264);
+  \draw (0.9,-0.264) -- (0.9,0.853);
+  \node at (2.3,0.75) {$K$};
+  \begin{scope}[yshift=-2.4cm]
+    \draw[->] (-2.3,0) -- (2.5,0);
+    \draw[thick] (1.8906,0) arc[start angle=0, end angle=180,
+      x radius=1.8906, y radius=0.8886];
+    \draw[dashed] (-0.9,0) -- (-0.9,0.7815);
+    \draw[dashed] (0.9,0) -- (0.9,0.7815);
+    \node at (2.4,0.6) {$v_K(t)$};
+    \node at (2.6,-0.25) {$t$};
+  \end{scope}
+\end{tikzpicture}
+\caption{A convex body $K$ in the plane (top) and its slice function
+$v_K(t)$, the length of the chord $K \cap \{x_1 = t\}$ (bottom). The two
+marked chords correspond to the dashed values.}
+\label{L15:fig:slices}
+\end{figure}
+
+\subsubsection{What is the right theorem?}\label{L15:sec:right-theorem}
+
+For a circular cone in $\R^3$ with its apex at the origin
+(\cref{L15:fig:cone}), the slice at distance $x$ from the apex is a disk of
+radius proportional to $x$, so $v(x)$ is proportional to $x^2$. So $v$ is not
+concave.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  \coordinate (O) at (0,0);
+  \draw[thick] (O) -- (3,1.3);
+  \draw[thick] (O) -- (3,-1.3);
+  \draw[thick] (3,0) ellipse (0.3 and 1.3);
+  \draw (1.3,-0.563) arc[start angle=-90, end angle=90, x radius=0.13,
+    y radius=0.563];
+  \draw[densely dashed] (1.3,0.563) arc[start angle=90, end angle=270,
+    x radius=0.13, y radius=0.563];
+  \draw[<->] (0,-1.6) -- (1.3,-1.6) node[midway, below] {$x$};
+\end{tikzpicture}
+\caption{A circular cone in $\R^3$: the slice at distance $x$ from the apex
+has area proportional to $x^2$.}
+\label{L15:fig:cone}
+\end{figure}
+
+What about a Euclidean ball in $\R^n$? \Cref{L15:fig:ball-slices} plots the
+volume of the slices of the unit ball. \added{The slice at height $t$ is an
+$(n-1)$-dimensional ball of radius $\sqrt{1 - t^2}$, so $v(t) =
+\vol_{n-1}(B_2^{n-1})(1 - t^2)^{(n-1)/2}$. For a cone in $\R^n$, likewise,
+$v(x)$ is proportional to $x^{n-1}$. In both cases $v^{1/(n-1)}$ is concave.}
+Any guesses at the right theorem?
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=9cm, height=5cm, xmin=-1, xmax=1, ymin=0, ymax=1.05,
+      xtick={-1,-0.5,0,0.5,1}, xlabel={$t$}, ylabel={$v(t)/v(0)$}, legend pos=outer north east,
+      legend style={font=\small}]
+    \addplot[thick, dotted, domain=-1:1, samples=201] {max(1-x^2,0)^(1/2)};
+    \addlegendentry{$n = 2$}
+    \addplot[thick, dashed, domain=-1:1, samples=201] {max(1-x^2,0)^(2)};
+    \addlegendentry{$n = 5$}
+    \addplot[thick, domain=-1:1, samples=201] {max(1-x^2,0)^(19/2)};
+    \addlegendentry{$n = 20$}
+  \end{axis}
+\end{tikzpicture}
+\caption{Volume of the sections $\{x_1 = t\}$ of the $n$-dimensional unit
+ball, normalized to $1$ at $t = 0$. In high dimension almost all the volume
+is near the equator.}
+\label{L15:fig:ball-slices}
+\end{figure}
+
+\subsubsection{Brunn's theorem}\label{L15:sec:brunn}
+
+\begin{theorem}[Brunn]\label{L15:thm:brunn}
+The function $v(t)^{1/(n-1)}$ is concave \added{on the interval of $t$ for
+which $K_t$ is nonempty}.
+\end{theorem}
+
+\begin{proof}
+If $s = (1 - \lambda)r + \lambda t$ for $\lambda \in [0,1]$, then
+(\cref{L15:fig:brunn})
+\begin{equation}\label{L15:eq:slice-inclusion}
+  (1 - \lambda)K_r + \lambda K_t \subseteq K_s .
+\end{equation}
+\added{A point of $(1 - \lambda)K_r + \lambda K_t$ has the form
+$(1 - \lambda)(r, x) + \lambda(t, y) = (s, (1 - \lambda)x + \lambda y)$ with
+$(r, x), (t, y) \in K$. It lies in $K$ by convexity, so it lies in $K_s$.}
+So, by the Brunn--Minkowski inequality \eqref{L14:eq:bm-lambda} in dimension
+$n - 1$,
+\[
+  \vol(K_s)^{1/(n-1)}
+  \ge (1 - \lambda)\vol(K_r)^{1/(n-1)} + \lambda\vol(K_t)^{1/(n-1)} .
+  \qedhere
+\]
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  \draw[thick] (-3,1.0) .. controls (-1.5,1.6) and (0.5,1.7) .. (2.5,0.9);
+  \draw[thick] (-3,-1.0) .. controls (-1.5,-1.6) and (0.5,-1.7) .. (2.5,-0.9);
+  \draw[thick] (-3,0) ellipse (0.25 and 1.0);
+  \draw[thick] (2.5,0) ellipse (0.22 and 0.9);
+  \draw (-0.3,-1.48) arc[start angle=-90, end angle=90, x radius=0.3,
+    y radius=1.48];
+  \draw[densely dashed] (-0.3,1.48) arc[start angle=90, end angle=270,
+    x radius=0.3, y radius=1.48];
+  \fill (-3,-0.2) circle (1.5pt);
+  \fill (2.5,0.4) circle (1.5pt);
+  \draw[dashed] (-3,-0.2) -- (2.5,0.4);
+  \node[left] at (-3.3,-0.2) {$\added{(r,x)}$};
+  \node[right] at (2.8,0.4) {$(t,y)$};
+  \node at (-3,-1.5) {$K_r$};
+  \node at (-0.3,-1.85) {$K_s$};
+  \node at (2.5,-1.4) {$K_t$};
+\end{tikzpicture}
+\caption{Brunn's theorem: the segment from a point of $K_r$ to a point of
+$K_t$ crosses $K_s$ at the corresponding convex combination.}
+\label{L15:fig:brunn}
+\end{figure}
+
+\subsection{The isoperimetric inequality}\label{L15:sec:isoperimetric}
+
+One of the most useful questions in convex geometry is the following: what is
+the most volume you can enclose in a convex body with a given surface area?
+In two dimensions: I give you a piece of string that is one mile long; how
+much area can you rope off? The question is very old and has an interesting
+history.
+
+\begin{theorem}[isoperimetric inequality]\label{L15:thm:isoperimetric}
+Among bodies of a given volume, Euclidean balls have the smallest surface
+area. In symbols: for a convex body $K$, let $S(K)$ be its surface area (its
+$(n-1)$-dimensional volume) and $V(K)$ its ($n$-dimensional) volume. Then
+\begin{equation}\label{L15:eq:isoperimetric}
+  \Bigl(\frac{V(K)}{V(B_2^n)}\Bigr)^{1/n}
+  \le \Bigl(\frac{S(K)}{S(B_2^n)}\Bigr)^{1/(n-1)} .
+\end{equation}
+\end{theorem}
+The exponents are just there to get the dimensions right.
+
+We have inequalities for volumes, but nothing yet for surface areas. How can
+we get a handle on surface areas? Hint: can we do something with Minkowski
+sums?
+
+\begin{proof}
+The surface area is the rate at which volume grows when we add a small ball
+(\cref{L15:fig:isoperimetric}):
+\[
+  S(K) = V(\partial K)
+  = \lim_{\epsilon \to 0} \frac{V(K + \epsilon B_2^n) - V(K)}{\epsilon} .
+\]
+By the Brunn--Minkowski inequality,
+\begin{align*}
+  V(K + \epsilon B_2^n)
+  &\ge \bigl[V(K)^{1/n} + \epsilon V(B_2^n)^{1/n}\bigr]^n
+   = V(K)\biggl[1 + \epsilon\Bigl(\frac{V(B_2^n)}{V(K)}\Bigr)^{1/n}
+     \biggr]^n \\
+  &\ge V(K)\biggl[1 + n\epsilon\Bigl(\frac{V(B_2^n)}{V(K)}\Bigr)^{1/n}
+     \biggr] ,
+\end{align*}
+\added{using $(1 + y)^n \ge 1 + ny$ for $y \ge 0$.} Subtracting $V(K)$,
+dividing by $\epsilon$ and letting $\epsilon \to 0$,
+\[
+  S(K) \ge nV(K)\Bigl(\frac{V(B_2^n)}{V(K)}\Bigr)^{1/n}
+  = nV(K)^{(n-1)/n} V(B_2^n)^{1/n} .
+\]
+For the $n$-dimensional ball, $S(B_2^n) = nV(B_2^n)$, so
+\[
+  \frac{S(K)}{S(B_2^n)}
+  \ge \added{\Bigl(\frac{V(K)}{V(B_2^n)}\Bigr)^{(n-1)/n}}
+  \quad\Longrightarrow\quad
+  \Bigl(\frac{S(K)}{S(B_2^n)}\Bigr)^{1/(n-1)}
+  \ge \added{\Bigl(\frac{V(K)}{V(B_2^n)}\Bigr)^{1/n}} . \qedhere
+\]
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  \def\e{0.35}
+  \fill[gray!55] (0,0) -- (3,0) -- (0,3) -- cycle;
+  \draw[thick] (0,-\e) -- (3,-\e)
+    arc[start angle=-90, end angle=45, radius=\e]
+    -- ++(-3,3)
+    arc[start angle=45, end angle=180, radius=\e]
+    -- (-\e,0)
+    arc[start angle=180, end angle=270, radius=\e] -- cycle;
+  \node at (0.8,0.8) {$K$};
+  \node at (2.4,2.0) {$K + \epsilon B_2^n$};
+\end{tikzpicture}
+\caption{Adding $\epsilon B_2^n$ to $K$ adds a layer of thickness $\epsilon$
+along the boundary (plus rounded corners, whose volume is of order
+$\epsilon^2$), so the added volume is about $\epsilon\, S(K)$.}
+\label{L15:fig:isoperimetric}
+\end{figure}
+
+\subsection{Gr\"unbaum's theorem}\label{L15:sec:grunbaum}
+
+Suppose you are sharing a (high-dimensional convex) cake. Your friend gets to
+cut it with a hyperplane, and you get the piece containing some point $x$ that
+you choose. Which $x$ do you pick? One reasonable choice is the
+\emph{centroid}
+\[
+  x = \frac{1}{\vol(K)} \int_{y \in K} y \, dy .
+\]
+You are guaranteed to get half for the sphere or the cube, or any other
+origin-symmetric body. How much cake are you guaranteed to get for a general
+convex body? A lot or a little? Does it grow or shrink with the dimension?
+Any guesses at the answer?
+
+\begin{example}[cones]\label{L15:ex:cone}
+Let $C$ be a cone with apex at the origin, axis along $x_1$, height $h$ and
+base radius $R$, so that its slice at $x_1 = t$ is an $(n-1)$-dimensional
+ball of radius $tR/h$. Its centroid has first coordinate
+\[
+  \bar x_1 = \frac{1}{\vol(C)} \int_{t=0}^h t \vol_{n-1}(B_2^{n-1})
+  \Bigl(\frac{tR}{h}\Bigr)^{n-1} dt = \frac{n}{n+1}\, h ,
+\]
+\added{since $\vol(C) = \int_0^h \vol_{n-1}(B_2^{n-1})(tR/h)^{n-1}\,dt$ and
+$\int_0^h t^n\,dt \big/ \int_0^h t^{n-1}\,dt = \frac{n}{n+1}h$.} The cut
+through the centroid perpendicular to the axis leaves on the apex side the
+cone scaled by $\frac{n}{n+1}$, so the fraction of the volume there is
+\[
+  \frac{V\bigl(\frac{n}{n+1}C\bigr)}{V(C)}
+  = \Bigl(\frac{n}{n+1}\Bigr)^n \in \added{\Bigl(\frac1e, \frac12\Bigr]} .
+\]
+\end{example}
+\added{Here $\bigl(\frac{n}{n+1}\bigr)^n = \bigl(1 + \frac1n\bigr)^{-n}$ equals
+$\frac12$ at $n = 1$ and decreases to $\frac1e$.}
+
+Since spheres and cubes are good, cones are probably the worst case.
+
+\begin{theorem}[Gr\"unbaum]\label{L15:thm:grunbaum}
+Let $K$ be a convex body, and divide it into $K_1$ and $K_2$ using a
+hyperplane. If $K_1$ contains the centroid of $K$, then
+\[
+  \frac{\vol(K_1)}{\vol(K)} \ge \frac1e .
+\]
+\end{theorem}
+
+In particular, a hyperplane through the centroid divides the volume into
+almost equal pieces: the worst-case ratio is
+$\bigl(1 - \frac1e\bigr) : \added{\frac1e} \approx 63\% : 37\%$.
+
+\subsubsection{Proof idea}\label{L15:sec:grunbaum-proof}
+
+We give the idea of the proof, not every step. The proof is by
+\emph{symmetrization}: transform the body into a nicer one while only making
+the ratio worse, and then prove the theorem for the nicer body. We already saw
+something like this when we first talked about the isoperimetric inequality.
+
+Without loss of generality, put the centroid at $0$ and let the cut be the
+hyperplane $\{x_1 = 0\}$.
+
+\paragraph{Symmetrization step 1.} Replace every $(n-1)$-dimensional slice
+$K_t$ with an $(n-1)$-dimensional ball of the same volume, centered on the
+$x_1$-axis. Call the new body $K'$ (\cref{L15:fig:symmetrization1}).
+\begin{itemize}
+  \item We have not changed the volume on either side of the cut, so the
+    ratio in the theorem is the same for $K'$ as for $K$, and the theorem
+    for $K'$ implies it for $K$. \added{The centroid also stays on the cut.
+    Its first coordinate is $\int t\, v(t)\,dt \big/ \int v(t)\,dt$, which
+    depends only on the slice volumes $v(t)$. By symmetry, the other
+    coordinates of the centroid of $K'$ are $0$.}
+  \item $K'$ is still convex: the radius of its slice at $t$ is proportional
+    to $\vol(K_t)^{1/(n-1)}$, which is concave by Brunn's theorem
+    (\cref{L15:thm:brunn}). \added{A body of revolution $\{(t, y) :
+    \norm{y} \le \rho(t)\}$ with concave radius $\rho$ is convex, since
+    $\norm{(1-\lambda)y + \lambda y'} \le (1-\lambda)\rho(t) + \lambda
+    \rho(t') \le \rho((1-\lambda)t + \lambda t')$.}
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1]
+  \draw[->, thick] (-2.4,0) -- (3.4,0) node[right] {$x_1$};
+  \draw[thick] (-1.8,0) .. controls (-1.0,0.9) and (-0.3,1.1) .. (0.3,1.05)
+    .. controls (1.2,1.0) and (2.4,0.6) .. (2.4,0);
+  \draw[thick] (-1.8,0) .. controls (-1.0,-0.9) and (-0.3,-1.1) .. (0.3,-1.05)
+    .. controls (1.2,-1.0) and (2.4,-0.6) .. (2.4,0);
+  \foreach \x/\r in {-1.3/0.52, -0.6/0.92, 0/1.03, 1.5/0.8}
+    \draw (\x,0) ellipse (0.08 and \r);
+  \draw (0,0) circle (1.2pt);
+  \node[below right, font=\footnotesize] at (0,0) {$(0,\dots,0)$};
+\end{tikzpicture}
+\caption{Symmetrization step 1: each slice of $K$ is replaced by a ball of
+the same $(n-1)$-dimensional volume centered on the $x_1$-axis, giving a body
+of revolution $K'$ with the centroid at the origin.}
+\label{L15:fig:symmetrization1}
+\end{figure}
+
+\paragraph{Symmetrization step 2.} Turn $K'$ into a cone
+(\cref{L15:fig:symmetrization2}). Let
+\[
+  K'_+ = K' \cap \{x_1 \ge 0\}, \qquad K'_- = K' \cap \{x_1 \le 0\}.
+\]
+Make a cone with the same base (the slice of $K'$ at $x_1 = 0$) and the same
+volume as $K'_+$, and then extend it to have the same volume on the left as
+$K'_-$. The claim is that the centroid can only move to the right.
+\proofomitted\ This means that cones are the worst case, and we have already
+handled them (\cref{L15:ex:cone}).
+
+\added{Why is this enough? The new cone has its apex on the right, the same
+volume as $K'_+$ in $\{x_1 \ge 0\}$, and its centroid at some
+$\bar x \ge 0$. The part of the cone in $\{x_1 \ge 0\}$ contains the part in
+$\{x_1 \ge \bar x\}$. That is the apex side of the cut through the centroid,
+so by \cref{L15:ex:cone} it has at least a $(\frac{n}{n+1})^n > \frac1e$
+fraction of the volume. So $\vol(K'_+) \ge \frac1e\vol(K')$. The same argument with
+$x_1$ replaced by $-x_1$ gives $\vol(K'_-) \ge \frac1e\vol(K')$.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1]
+  \draw[->, thick] (-2.4,0) -- (4.0,0) node[right] {$x_1$};
+  \draw[thick] (-1.8,0) .. controls (-1.0,0.9) and (-0.3,1.1) .. (0.3,1.05)
+    .. controls (1.2,1.0) and (2.4,0.6) .. (2.4,0);
+  \draw[thick] (-1.8,0) .. controls (-1.0,-0.9) and (-0.3,-1.1) .. (0.3,-1.05)
+    .. controls (1.2,-1.0) and (2.4,-0.6) .. (2.4,0);
+  \draw (3.4,0) -- (-1.2,{1.03*4.6/3.4});
+  \draw (3.4,0) -- (-1.2,{-1.03*4.6/3.4});
+  \draw (-1.2,{1.03*4.6/3.4}) -- (-1.2,{-1.03*4.6/3.4});
+  \draw (0,0) ellipse (0.08 and 1.03);
+  \draw (0,0) circle (1.2pt);
+  \node at (-0.65,0.45) {$E$};
+  \node at (0.9,0.45) {$C$};
+  \node at (2.25,0.85) {$K'$};
+\end{tikzpicture}
+\caption{Symmetrization step 2: the part $C$ of the cone to the right of the
+cut has the same base and volume as $K'_+$; the part $E$ to the left has the
+volume of $K'_-$.}
+\label{L15:fig:symmetrization2}
+\end{figure}

@@ -1,0 +1,650 @@
+\section{Spectral Sparsification}\label{sec:sparsification}
+
+A \emph{sparsifier} of a graph $G$ is a sparse weighted graph on the same
+vertices that approximates $G$, so that algorithms can run on it instead of
+on $G$. This section first sketches the random-sampling construction of
+Bencz\'ur and Karger~\cite{benczur1996approximating}, which approximately
+preserves every cut, and shows by an example that preserving every cut does
+not preserve the quadratic form of the Laplacian. It then sets up the Loewner
+order on symmetric matrices and uses it to define and build \emph{spectral}
+sparsifiers, whose Laplacians approximate that of $G$. The algorithm has the
+same structure as Bencz\'ur--Karger (sample edges independently, reweight by
+the inverse probability), but its probabilities are defined through linear
+algebra rather than through cuts. The tools are pseudoinverses and a matrix
+tail bound of Rudelson and Vershynin~\cite{rudelson2007sampling}, and the
+analysis goes through a question of independent interest: how many samples
+does one need to estimate a covariance matrix? The sampling probabilities
+turn out to be effective resistances (\cref{sec:electrical}).
+
+\subsection{Cut sparsifiers by random sampling}\label{L09:sec:sparsification}
+
+\subsubsection{Motivation}\label{L09:sec:motivation}
+
+Suppose we have a graph $G$ with $m = \Theta(n^2)$ edges and want to
+approximately solve a cut problem on it, such as sparsest cut, minimum cut,
+or minimum $s$-$t$ cut. The running times of most algorithms grow with $m$,
+so they are much slower for dense graphs than for sparse ones. It would be
+very nice if we could somehow throw out most of the edges and still get a
+similar answer: the running time would then be like that for a sparse graph,
+at the price, of course, of getting only an approximate answer. The idea is
+random sampling. The construction below is not spectral, but
+\cref{L10:sec:spectral} uses spectral techniques to improve it.
+
+\subsubsection{A first cut: uniform sampling}\label{L09:sec:uniform}
+
+Create a new graph $G'$ by keeping every edge of $G$ independently with
+probability $p$. The expected number of edges of $G'$ is $mp$. Consider a cut
+$V = S \cup \bar S$ with $e_G(S) = c$ crossing edges. Each edge of the cut is
+kept with probability $p$, so $\E[e_{G'}(S)] = pc$, and by a Chernoff
+bound\footnote{\added{This is the two-sided bound for a sum of independent
+indicator variables with mean $pc$, for $0 < \epsilon < 1$.} The lower tail
+alone is at most $e^{-\epsilon^2pc/2}$.}
+\begin{equation}\label{L09:eq:chernoff}
+  \Pr\bigl[\abs{e_{G'}(S) - pc} \ge \epsilon pc\bigr]
+  \le \added{2e^{-\epsilon^2pc/3}} .
+\end{equation}
+So we are very likely to get approximately the right answer (relative to the
+expectation $pc$) \emph{for sufficiently large cuts}. To handle all cuts at
+once we need to know how many cuts there are of each size.
+
+\begin{theorem}[Karger]\label{L09:thm:karger}
+If $G$ has minimum cut $c$, then the number of cuts of size less than
+$\alpha c$ is less than $n^{2\alpha}$.
+\end{theorem}
+\proofomitted
+
+In the next paragraph $d$ denotes a constant of our choosing in an exponent,
+not a degree, and $\alpha$ is as in \cref{L09:thm:karger}. If
+$p = \Omega\bigl(\frac{d\log n}{\epsilon^2c}\bigr)$, then by
+\eqref{L09:eq:chernoff} a cut of size $\alpha c$ is within a $(1+\epsilon)$
+factor of its expectation with probability $1 - n^{-d}$, for whatever
+constant $d$ in the exponent we want. \added{The failure probability for a
+cut of size $\alpha c$ is at most $2n^{-\Omega(d\alpha)}$. This decays with
+$\alpha$ fast enough to beat the fewer than $n^{2\alpha}$ such cuts in a union
+bound.} So we can choose the constants so that every cut
+of size $\alpha c$ is right, and so we can show that every cut is within a
+\added{$(1+\epsilon)$} factor of
+its correct value with probability $1 - n^{-d}$. If $c$ is small, however,
+all bets are off.
+
+\subsubsection{Fixing the problem: importance sampling}\label{L09:sec:bk}
+
+The following fix is due to Bencz\'ur and
+Karger~\cite{benczur1996approximating}. Suppose the graph
+has a small cut, of size $c$, but a particular edge $e$ is only involved in
+cuts of size at least $k$. (We will actually need a slightly stronger
+assumption.) Then we should only need to sample $e$ as if the graph had
+minimum cut $k$: every edge in a cut of size $k$ would then be sampled at
+least enough to give a small probability of failure. So maybe we should
+sample nonuniformly. \added{For example, think of two dense clusters joined
+by a single edge. That edge has to be kept with probability close to~$1$, or
+the sample is disconnected. But the edges inside the clusters lie only in
+large cuts, so they can be sampled sparsely.}
+
+The problem is that with nonuniform probabilities the expected size of a cut
+is no longer the right quantity. The solution: when we do sample an edge $e$,
+give it weight $w_e = 1/p_e$. Then each edge contributes
+$p_e \cdot (1/p_e) = 1$ to a cut in expectation, and every cut has the
+correct expectation. This is \emph{importance sampling}.
+
+So perhaps we should take $w_e$ equal to the size of the minimum cut
+containing $e$. There are several problems with this.
+\begin{itemize}
+  \item \textbf{Problem:} we want to take a union bound over all cuts to show
+    that every cut is right. This does not quite work, since there are a lot
+    of cuts of large size.
+  \item \textbf{Also:} we do not know $w_e$; and we need to prove that we do
+    not take too many edges.
+\end{itemize}
+The rough ideas of the fix are that one can use approximate values of $w_e$
+instead of exact ones, and compute these quickly, and that one can use a
+slightly more conservative weighting scheme. We will not cover the details of
+how to fix these problems (see the original
+paper~\cite{benczur1996approximating}); instead, \cref{L10:sec:sampling} gives the details
+of a stronger scheme.
+
+\subsubsection{The result}\label{L09:sec:bk-result}
+
+When an edge appears in $G'$, we count it with weight $w_e$. The outcome of
+the construction is the following.
+
+\begin{definition}[Combinatorial sparsifier]\label{L09:def:combinatorial}
+A weighted graph $G'$ on the vertex set of $G$ is a \emph{combinatorial
+sparsifier} of $G$ (with parameter $\epsilon$) if the size of every cut in
+$G'$ is an $\epsilon$-approximation of its size in $G$:
+$(1-\epsilon)e_{G'}(S) \le e_G(S) \le (1+\epsilon)e_{G'}(S)$ for every
+$S \subseteq V$, where $e_{G'}(S)$ is the total weight of the edges of $G'$
+leaving $S$.
+\end{definition}
+
+\begin{theorem}[Bencz\'ur--Karger]\label{L09:thm:bk}
+The importance-sampling scheme above, suitably refined, produces
+\added{with high probability} a weighted graph $G'$ with $O(n\log n/\epsilon^2)$ edges in which
+every cut is approximately the same as in $G$, that is, a combinatorial
+sparsifier of $G$.
+\end{theorem}
+\proofomitted
+
+\subsection{From cuts to quadratic forms}\label{L09:sec:spectral}
+
+Let $G$ be our original graph and $G'$ our (weighted) combinatorial
+sparsifier. For $x \in \{-1,1\}^n$, let $S = \{i : x_i = 1\}$; then
+\added{$x^\top L_G x = \sum_{(i,j)\in E} w_{ij}(x_i - x_j)^2 = 4e_G(S)$, and
+similarly for $G'$}. So the condition that all cuts are
+$\epsilon$-approximated is just
+\begin{equation}\label{L09:eq:cut-condition}
+  (1-\epsilon)\,x^\top L_{G'}x \le x^\top L_G x \le (1+\epsilon)\,x^\top L_{G'}x
+  \qquad\text{for all } x \in \{-1,1\}^n .
+\end{equation}
+It would be even better if this worked for all $x \in \R^n$. By scaling, that
+is the same as asking for it for all $x \in [-1,1]^n$.
+
+\begin{definition}[Spectral sparsifier]\label{L09:def:spectral}
+A weighted graph $G'$ is a \emph{spectral sparsifier} of $G$ (with parameter
+$\epsilon$) if \eqref{L09:eq:cut-condition} holds for all $x \in \R^n$.
+\end{definition}
+
+A reasonable conjecture is that combinatorial sparsifiers are spectral
+sparsifiers. This is reasonable, but false!
+
+\begin{example}[A combinatorial sparsifier that is not spectral]
+\label{L09:ex:counterexample}
+Let $n$ be even and let $k$ be small compared with $n$. Put the vertices
+$0, 1, \dots, n-1$ around a circle, join $i$ and $j$ whenever
+$\abs{i - j} \le k \pmod n$, and add one more edge, from $0$ to $n/2$. Call
+this graph $G$ (\cref{L09:fig:counterexample}). Its minimum cut is $2k$. So
+removing the one edge $(0, n/2)$ gives a combinatorial sparsifier $G'$ of $G$
+with $\epsilon = \frac{1}{2k}$. \added{Removing one edge changes each cut by
+at most~$1$, and every cut of $G$ and of $G'$ has at least $2k$ edges.}
+
+Now let $x$ record the distance from vertex~$0$ around the circle:
+$x = \added{\bigl(0, 1, \dots, \frac n2, \frac n2 - 1, \dots, 1\bigr)}$,
+that is,
+$x_i = \min(i, n - i)$. Then
+\[
+  x^\top L_{G'}x = \sum_{(i,j)\in E(G')}(x_i - x_j)^2 = \Theta(nk^3) ,
+\]
+while
+\[
+  x^\top L_G x = \sum_{(i,j)\in E(G')}(x_i - x_j)^2 + \Bigl(\frac n2\Bigr)^2
+  = \Theta(nk^3) + \frac{n^2}{4} .
+\]
+\added{For the first estimate, note that each vertex has neighbors at circular
+distance $1, \dots, k$ on each side. And $\abs{x_i - x_j}$ is just the circular
+distance, except on the $O(k^2)$ edges that straddle vertex $0$ or vertex
+$n/2$. So the sum is $\Theta(n\sum_{j=1}^k j^2) = \Theta(nk^3)$.}
+So for $G'$ to satisfy \eqref{L09:eq:cut-condition} for this $x$ we need
+$\epsilon = \Omega\bigl(\frac{n}{k^3}\bigr)$, which can be very big (for
+example, for constant $k$).
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=2.0]
+  \foreach \i in {0,...,19} {
+    \foreach \s in {1,2,3} {
+      \draw[gray] ({180-18*\i}:1) -- ({180-18*(\i+\s)}:1);
+    }
+  }
+  \draw[very thick] (180:1) -- (0:1);
+  \foreach \i [evaluate=\i as \lab using {int(min(\i,20-\i))}] in {0,...,19} {
+    \fill ({180-18*\i}:1) circle (0.9pt);
+    \node[font=\scriptsize] at ({180-18*\i}:1.13) {$\lab$};
+  }
+\end{tikzpicture}
+\caption{The graph of \cref{L09:ex:counterexample} for $n = 20$, $k = 3$:
+each vertex is joined to the vertices at circular
+distance at most $k$, plus the chord from vertex $0$ to vertex $n/2$ (thick).
+Vertices are labeled by their entry of the test vector $x$, the distance from
+vertex~$0$ around the circle.}
+\label{L09:fig:counterexample}
+\end{figure}
+
+\subsection{Matrix and graph inequalities}\label{L09:sec:matrix-ineq}
+\label{L10:sec:inequalities}
+
+To compare graphs spectrally we will compare their Laplacians, so we need an
+answer to the following question: how do you define the notion that one
+symmetric matrix is ``bigger'' than another? Everything is symmetric unless
+otherwise noted. In this subsection $M$ and $N$ denote arbitrary symmetric
+$n\times n$ matrices ($N$ is not the normalized Laplacian here).
+
+The most obvious answer is entrywise: $M \ge N$ if $m_{ij} \ge n_{ij}$ for
+all $i, j$. This is not great for our purposes: it is not basis independent,
+and it says nothing about eigenvalues.
+
+Another try: $M \ge N$ if the $i$th eigenvalue of $M$ is at least the $i$th
+eigenvalue of $N$, for all $i$. This is better, but it is \emph{too} basis
+independent: it ignores the eigenvectors altogether. Do we really want to say
+both
+\[
+  \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}
+  \ge \frac{1}{\sqrt2}\begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}
+  \qquad\text{and}\qquad
+  \frac{1}{\sqrt2}\begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}
+  \ge \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix} ?
+\]
+\added{Both matrices have eigenvalues $1$ and $-1$, so this definition makes
+each of them at least as big as the other, although they are different.}
+
+\begin{definition}[Loewner order]\label{L09:def:loewner}
+We say $M \succeq N$ if $x^\top Mx \ge x^\top Nx$ for all $x \in \R^n$.
+\end{definition}
+
+Some properties (several are on the problem set):
+\begin{itemize}
+  \item If $M \succeq N$ and $N \succeq M$, then $M = N$.
+  \item $M \succeq 0$ if and only if $M$ is positive semidefinite.
+  \item $M \succeq N$ if and only if $M - N$ is positive semidefinite.
+  \item If $M_1 \succeq N_1$ and $M_2 \succeq N_2$, then
+    $M_1 + M_2 \succeq N_1 + N_2$.
+  \item Other nice properties, introduced as needed.
+\end{itemize}
+
+\begin{claim}\label{L09:clm:loewner-eigen}
+Let $M$ have eigenvalues $\lambda_1(M) \le \dots \le \lambda_n(M)$ and $N$
+have eigenvalues $\lambda_1(N) \le \dots \le \lambda_n(N)$. If $M \succeq N$,
+then $\lambda_i(M) \ge \lambda_i(N)$ for all $i$.
+\end{claim}
+\proofomitted[the proof is on the problem set]
+
+We add one more property, which we use repeatedly.
+
+\begin{proposition}\label{L10:prop:congruence}
+If $M \succeq N$, then $X^\top MX \succeq X^\top NX$ for any matrix $X$ (of
+compatible dimensions).
+\end{proposition}
+
+\begin{proof}
+\added{For every vector $y$,
+$y^\top X^\top MXy = (Xy)^\top M(Xy) \ge (Xy)^\top N(Xy) = y^\top X^\top NXy$.}
+\end{proof}
+
+We now know how to define inequalities between graphs $G$ and $H$ on the same
+vertex set.
+
+\begin{definition}[Graph inequalities]\label{L10:def:graph-order}
+We say $G \succeq H$ if $L_G \succeq L_H$.
+\end{definition}
+
+\begin{claim}\label{L10:clm:subgraph}
+Let $G = (V, E_G, w_G)$ and $H = (V, E_H, w_H)$ be weighted graphs on the
+same vertex set such that $w_G(i,j) \ge w_H(i,j)$ for all pairs $(i,j)$
+\added{(with $w(i,j) = 0$ when $(i,j)$ is not an edge)}. Then
+$G \succeq H$.
+\end{claim}
+
+\begin{exercise}\label{L10:ex:subgraph}
+Prove \cref{L10:clm:subgraph}.
+\end{exercise}
+
+\begin{example}[Expanders and the complete graph]\label{L10:ex:expander}
+Let $H = \frac dn K_n$, the complete graph with every edge weighted $d/n$.
+Let $G$ be a $d$-regular expander, with adjacency eigenvalues
+$d = \alpha_1 \ge \alpha_2 \ge \dots \ge \alpha_n$ as in \cref{L09:sec:eml}, and
+suppose $\alpha_2 = d - \lambda_2 \le c = \epsilon d$. Let us require the
+``two-sided'' expander property\footnote{\added{A two-sided condition has to
+bound the most negative eigenvalue $\alpha_n$ too (a bipartite graph has
+$\alpha_n = -d$). The next sentence needs $\abs{\alpha_i} \le \epsilon d$
+for all $i \ge 2$.}}
+\[
+  \added{\bar\alpha = \max(\abs{\alpha_2}, \abs{\alpha_n})} \le \epsilon d .
+\]
+This means that $G$ is not close to being disconnected or bipartite. It
+implies that all nonzero eigenvalues of $L_G$ lie in
+$[(1-\epsilon)d, (1+\epsilon)d]$, and therefore
+\begin{equation}\label{L10:eq:expander-complete}
+  (1-\epsilon)H \preceq G \preceq (1+\epsilon)H .
+\end{equation}
+This makes precise the view (\cref{L09:sec:eml}) that expanders behave like
+rescaled complete graphs.
+\end{example}
+
+\begin{exercise}\label{L10:exer:expander}
+Prove \eqref{L10:eq:expander-complete}, and use it to prove the expander
+mixing lemma (\cref{L09:thm:eml}).
+\end{exercise}
+
+\subsection{Spectral sparsification}\label{L10:sec:spectral}
+
+With the Loewner order we can state the goal in matrix form. We have a
+dense graph $G$ and want to produce a sparse graph $H$ such that
+\begin{equation}\label{L10:eq:sparsifier-slide}
+  (1-\epsilon)L_H \preceq L_G \preceq (1+\epsilon)L_H .
+\end{equation}
+Here ``sparse'' means $n\poly(\log n, 1/\epsilon)$ edges. Below we prove the
+version with the roles of $G$ and $H$ exchanged,
+\begin{equation}\label{L10:eq:sparsifier}
+  (1-\epsilon)L_G \preceq L_H \preceq (1+\epsilon)L_G .
+\end{equation}
+\added{The two are equivalent up to a constant factor in $\epsilon$. For
+$\epsilon \le 1/2$, \eqref{L10:eq:sparsifier} gives
+$L_G \preceq \frac{1}{1-\epsilon}L_H \preceq (1+2\epsilon)L_H$ and
+$L_G \succeq \frac{1}{1+\epsilon}L_H \succeq (1-\epsilon)L_H$. The
+converse is the same computation.}
+
+Recall that the Bencz\'ur--Karger sparsifier did not quite get this: it gave
+$(1-\epsilon)x^\top L_Hx \le x^\top L_Gx \le (1+\epsilon)x^\top L_Hx$ for
+$\{\pm1\}$-vectors, and we need it for all vectors.
+
+In the Bencz\'ur--Karger analysis the easy case was ``well-connected''
+graphs. The same is true for us, but with a slightly different notion of
+connectedness. Instead of graphs with no small cuts, we look at graphs with no
+sparse cuts, or, equivalently-ish, at graphs with big $\lambda_2$. It turns
+out that uniform random sampling works for graphs with good expansion, but
+problems analogous to those of Bencz\'ur--Karger appear when there are sparse
+cuts. (Well, almost: one needs to sample with probability inversely
+proportional to the degree. This will follow from the proof of the general
+scheme.)
+
+\paragraph{What we will show, and what is true.}
+\begin{itemize}
+  \item We will show how to construct spectral sparsifiers with
+    $O(n\log n)$ edges (for constant $\epsilon$) in polynomial time. The
+    analysis is cleaner and more geometric than the Bencz\'ur--Karger
+    analysis, and it is a good example of how generalizing can sometimes
+    make things easier, not harder.
+  \item One can actually construct them in nearly linear time
+    (\cref{L10:sec:algorithmics}). The main tool is an algorithm for
+    quickly solving linear systems involving graph Laplacians; the
+    construction also uses a theorem on concentration of measure, the
+    Johnson--Lindenstrauss lemma (\cref{sec:jl}).
+  \item With more work (and a little more running time), one can construct
+    spectral sparsifiers with $O(n)$ edges~\cite{batson2012twice}\added{, a
+    result of Batson,
+    Spielman, and Srivastava}. Note that such a sparsifier of a complete
+    graph is an expander. Well, almost: expanders have constant maximum
+    degree, whereas this only guarantees constant average degree.
+\end{itemize}
+
+\subsection{The algorithm}\label{L10:sec:algorithm}
+
+The algorithm is very simple, and it has the same structure as
+Bencz\'ur--Karger, just with different probabilities.
+
+\begin{algorithm}[Sparsification by sampling]\label{L10:alg:sample}
+\leavevmode
+\begin{enumerate}
+  \item Compute a probability $p_e$ for each edge $e$.
+  \item Sample each edge with probability $p_e$, \added{independently of
+    the others}.
+  \item If an edge is selected, include it in $H$ with weight $1/p_e$.
+\end{enumerate}
+\end{algorithm}
+
+The probabilities are based on a linear-algebraic notion of importance,
+instead of a graph-theoretic one; they have a very nice interpretation in
+terms of effective resistances of circuits (\cref{L11:sec:sparsify-reff}). The main tool in
+the analysis is a matrix analogue of the Chernoff--Hoeffding bound, and the
+technical tool is the pseudoinverse. (In the analysis of
+\cref{L10:sec:sampling}, a fixed number $N$ of edges is drawn with
+replacement, rather than each edge being kept independently.)
+
+\subsection{Pseudoinverses}\label{L10:sec:pseudoinverse}
+
+How do you invert a matrix that is not invertible? Let $M$ be an $n\times n$
+symmetric matrix and diagonalize it:
+\[
+  M = \sum_{i=1}^n \lambda_i v_iv_i^\top ,
+\]
+with $v_1, \dots, v_n$ orthonormal eigenvectors. If all eigenvalues are
+nonzero,
+\[
+  M^{-1} = \sum_{i=1}^n \frac{1}{\lambda_i}v_iv_i^\top .
+\]
+When $M$ is degenerate, we get the pseudoinverse by throwing away the zero
+eigenvalues.
+
+\begin{definition}[Moore--Penrose pseudoinverse]\label{L10:def:pseudoinverse}
+For symmetric $M$ as above,
+\[
+  M^\dagger = \sum_{i : \lambda_i \ne 0} \frac{1}{\lambda_i}v_iv_i^\top .
+\]
+\end{definition}
+
+One can define the pseudoinverse for nonsquare and nonsymmetric matrices too,
+but we will not need it. It has lots of nice properties; we will use these:
+\begin{itemize}
+  \item $\ker(M) = \ker(M^\dagger)$;
+  \item $MM^\dagger = \sum_{i : \lambda_i \ne 0} v_iv_i^\top$, the projection onto
+    the span of the eigenvectors with nonzero eigenvalues, which we denote
+    $I_{\im(M)}$;
+  \item so $MM^\dagger$ equals the identity when restricted to $\im(M)$.
+\end{itemize}
+\added{For positive semidefinite $M$ we also use the square root
+$(M^\dagger)^{1/2} = \sum_{i:\lambda_i \ne 0}\lambda_i^{-1/2}v_iv_i^\top$, which
+satisfies $(M^\dagger)^{1/2}M(M^\dagger)^{1/2} = I_{\im(M)}$, and similarly
+$M^{1/2} = \sum_i \lambda_i^{1/2}v_iv_i^\top$.}
+
+\subsection{Estimating a covariance matrix}\label{L10:sec:covariance}
+
+Suppose we are given a distribution on random vectors $y \in \R^n$. How many
+independent samples do we need to estimate the covariance matrix
+$M = \E[yy^\top]$? That is, if we get samples $y_1, \dots, y_q$, how big do
+we need to make $q$ so that $\frac1q\sum_i y_iy_i^\top$ is close to $M$?
+
+What is the right notion of relative error? Since $M$ is positive
+semidefinite, we can define it as the $\epsilon$ such that
+\begin{equation}\label{L10:eq:cov-approx}
+  (1-\epsilon)M \preceq \frac1q\sum_i y_iy_i^\top \preceq (1+\epsilon)M .
+\end{equation}
+
+\paragraph{Rescaling to isotropic position.} If $M$ is full rank,
+\eqref{L10:eq:cov-approx} is equivalent to
+\[
+  (1-\epsilon)M^{-1/2}MM^{-1/2}
+  \preceq \frac1q\sum_i M^{-1/2}y_iy_i^\top M^{-1/2}
+  \preceq (1+\epsilon)M^{-1/2}MM^{-1/2}
+\]
+\added{(apply \cref{L10:prop:congruence} with $X = M^{-1/2}$, and with
+$X = M^{1/2}$ for the converse)}, that is,
+\[
+  (1-\epsilon)I \preceq \frac1q\sum_i z_iz_i^\top \preceq (1+\epsilon)I,
+  \qquad\text{where } z = M^{-1/2}y,\ \E[zz^\top] = I .
+\]
+So the question becomes the following.
+
+\begin{quote}
+\textbf{Question.} If $\E[zz^\top] = I$, how many independent samples
+$z_1, \dots, z_q$ are needed to get
+$(1-\epsilon)I \preceq \frac1q\sum_i z_iz_i^\top \preceq (1+\epsilon)I$?
+\end{quote}
+
+\paragraph{Intuition: the diagonal case.} Suppose $y = r_i\chi_i$ with
+probability $p_i = 1/r_i^2$ (so $\sum_i 1/r_i^2 = 1$). Then
+\[
+  \E[yy^\top] = \diag(p_1r_1^2, \dots, p_nr_n^2) = I .
+\]
+Every sample is a multiple of a standard basis vector, so the empirical
+matrix $\frac1q\sum_j y_jy_j^\top$ is diagonal, and spectral approximation is
+equivalent to approximating each diagonal entry.
+\begin{itemize}
+  \item To $\epsilon$-approximate the $i$th diagonal entry with probability
+    at least $1-\delta$, take
+    $q = \Theta\bigl(\frac{1}{p_i}\frac{\log(1/\delta)}{\epsilon^2}\bigr)$.
+    \added{The $i$th entry is $r_i^2/q$ times the number of samples equal
+    to $r_i\chi_i$, which is binomial with mean $qp_i$. By the Chernoff
+    bound, it is within a factor $1\pm\epsilon$ of its mean with probability
+    $1-\delta$ once $qp_i\epsilon^2 \gtrsim \log(1/\delta)$.}
+  \item To get all entries, make $\delta \ll 1/n$ for every $i$ and take a
+    union bound:
+    \[
+      q = \Theta\Bigl(\frac{1}{\min_i p_i}\frac{\log n}{\epsilon^2}\Bigr).
+    \]
+  \item \textbf{Best case:} $p_i = 1/n$ for all $i$ (equivalently,
+    $\norm{y}^2 = n$ always). Then
+    $q = \Theta\bigl(\frac{n\log n}{\epsilon^2}\bigr)$. The factor
+    $n\log n$ comes from coupon collection (every direction must be sampled),
+    and the factor $1/\epsilon^2$ is what is needed to get the right
+    variance.
+  \item \textbf{Bad case:} some $p_i$ is small, that is, the contribution in
+    some direction comes from rare, large vectors.
+\end{itemize}
+
+\paragraph{A matrix tail bound.} For general distributions we use the
+following theorem.
+
+\begin{theorem}[Rudelson--Vershynin~\cite{rudelson2007sampling}]\label{L10:thm:rv}
+There is an absolute constant $k$ with the following property. Let $y$ be a
+random vector with $\norm{y} \le t$ and $\norm{\E[yy^\top]} \le 1$, and let
+$y_1, \dots, y_q$ be independent samples of $y$. Then
+\begin{equation}\label{L10:eq:rv}
+  \E\biggl[\Bigl\lVert \E[yy^\top] - \frac1q\sum_{i=1}^q y_iy_i^\top
+  \Bigr\rVert\biggr] \le kt\sqrt{\frac{\log q}{q}} .
+\end{equation}
+\end{theorem}
+\proofomitted[it is a concentration-of-measure theorem; results of this kind
+are the subject of \cref{sec:concentration}]
+
+The bound \eqref{L10:eq:rv} is less than $\epsilon$ for
+$q \ge \Omega\bigl(\frac{t^2}{\epsilon^2}\log\frac{t^2}{\epsilon^2}\bigr)$
+(and actually for slightly smaller $q$). \added{In the diagonal example,
+$\norm{y}^2 = r_i^2 = 1/p_i$, so $t^2 = 1/\min_i p_i$. In the best case
+$t^2 = n$, this essentially matches the coupon-collection count
+$\Theta(n\log n/\epsilon^2)$.}
+
+\begin{exercise}\label{L10:ex:rv-questions}
+Some questions about \cref{L10:thm:rv}:
+\begin{enumerate}
+  \item Why do we need the assumption $\norm{y} \le t$?
+  \item Why is the theorem similar to the Chernoff bound?
+  \item What is the right equivalent of the importance sampling of
+    Bencz\'ur--Karger? (Answered in \cref{L10:sec:sampling}.)
+\end{enumerate}
+\end{exercise}
+
+\subsection{Sparsification by sampling}\label{L10:sec:sampling}
+
+Throughout this subsection $G$ is a connected unweighted graph, so
+$\rank L_G = n-1$ and $\im(L_G) = \1^\perp$. We want a weighted graph $H$
+with
+\begin{equation}\label{L10:eq:want}
+\begin{aligned}
+  &(1-\epsilon)x^\top L_Gx \le x^\top L_Hx \le (1+\epsilon)x^\top L_Gx
+  \quad \forall x \\
+  \iff{} &(1-\epsilon)L_G \preceq L_H \preceq (1+\epsilon)L_G \\
+  \iff{} &\bigl\lVert (L_G^\dagger)^{1/2}L_H(L_G^\dagger)^{1/2} - I_{\im(L_G)}\bigr\rVert
+       \le \epsilon .
+\end{aligned}
+\end{equation}
+\added{For the last equivalence, write
+$\Pi = (L_G^\dagger)^{1/2}L_H(L_G^\dagger)^{1/2}$. Conjugating the middle condition by
+$(L_G^\dagger)^{1/2}$ (\cref{L10:prop:congruence}) gives
+$(1-\epsilon)I_{\im(L_G)} \preceq \Pi \preceq (1+\epsilon)I_{\im(L_G)}$.
+Both $\Pi$ and $I_{\im(L_G)}$ vanish on $\1$ and map $\1^\perp$ to itself,
+so this just says $\norm{\Pi - I_{\im(L_G)}} \le \epsilon$. Conjugating back
+by $L_G^{1/2}$ gives the converse, since
+$L_G^{1/2}\Pi L_G^{1/2} = I_{\im(L_G)}L_HI_{\im(L_G)} = L_H$ (as
+$L_H\1 = 0$) and $L_G^{1/2}I_{\im(L_G)}L_G^{1/2} = L_G$.}
+
+\paragraph{Putting the edges in isotropic position.} Write
+\[
+  L_G = \sum_{e\in E} L_e = \sum_{e\in E} b_eb_e^\top ,
+\]
+where $b_e = \chi_u - \chi_v$ for $e = (u,v)$. Then
+\[
+  I_{\im(L_G)} = (L_G^\dagger)^{1/2}L_G(L_G^\dagger)^{1/2}
+  = \sum_{e\in E} q_eq_e^\top, \qquad\text{where }
+  q_e = (L_G^\dagger)^{1/2}b_e ,
+\]
+and
+\begin{equation}\label{L10:eq:qe-norm}
+  \norm{q_e}^2 = b_e^\top(L_G^\dagger)^{1/2}(L_G^\dagger)^{1/2}b_e = b_e^\top L_G^\dagger b_e .
+\end{equation}
+We want all the vectors to have the same length, so let
+\[
+  \tau_e = \sqrt{\frac{n-1}{\norm{q_e}^2}}\,q_e,
+  \qquad \norm{\tau_e} = \sqrt{n-1} ,
+\]
+and make a distribution that picks $\tau_e$ with probability
+\begin{equation}\label{L10:eq:pe}
+  p_e = \frac{\norm{q_e}^2}{n-1} .
+\end{equation}
+These probabilities add up to $1$ because
+\[
+  \sum_e \norm{q_e}^2 = \sum_{e\in E} q_e^\top q_e
+  = \tr\Bigl(\sum_{e\in E} q_eq_e^\top\Bigr)
+  = \tr\bigl(I_{\im(L_G)}\bigr) = n-1 .
+\]
+If $\tau$ denotes a vector drawn from this distribution, then
+\[
+  \E[\tau\tau^\top] = \sum_e p_e\tau_e\tau_e^\top
+  = \sum_e q_eq_e^\top = I_{\im(L_G)} .
+\]
+
+\paragraph{Conclusion of the proof.} Pick $N$ vectors $\tau_e$ independently,
+with replacement, from this distribution. (In this subsection $N$ is the number
+of samples, not the normalized Laplacian.) Give each edge $e$ the weight
+\begin{equation}\label{L10:eq:weight}
+  \frac{\added{n-1}}{N\norm{q_e}^2}\times(\text{number of times $e$ is chosen})
+  = \frac{\text{number of times $e$ is chosen}}{N p_e} ,
+\end{equation}
+and let $H$ be the resulting weighted graph.\footnote{\added{With the factor
+$n-1$ in the weight, $\E[L_H] = \sum_e \frac{Np_e}{Np_e}L_e = L_G$.}} Note
+that edges
+with bigger vectors $q_e$ get picked with higher probability, but are scaled
+down more, just as in Bencz\'ur--Karger. \added{With these weights, since
+$\tau_e\tau_e^\top = \frac{1}{p_e}q_eq_e^\top
+= \frac{1}{p_e}(L_G^\dagger)^{1/2}L_e(L_G^\dagger)^{1/2}$, the average of the sampled
+matrices is
+\[
+  \frac1N\sum_{j=1}^N \tau_{e_j}\tau_{e_j}^\top = (L_G^\dagger)^{1/2}L_H(L_G^\dagger)^{1/2},
+\]
+where $e_1, \dots, e_N$ are the sampled edges.} By the theorem of
+Rudelson--Vershynin (\cref{L10:thm:rv}, with $t = \sqrt{n-1}$ and
+$\norm{\E[\tau\tau^\top]} = \norm{I_{\im(L_G)}} = 1$),
+\begin{equation}\label{L10:eq:rv-graph}
+  \E\Bigl[\bigl\lVert (L_G^\dagger)^{1/2}L_H(L_G^\dagger)^{1/2} - I_{\im(L_G)}
+  \bigr\rVert\Bigr]
+  \le k\sqrt{n-1}\sqrt{\frac{\log N}{N}} < \epsilon
+  \qquad\text{if } N = \Theta\Bigl(\frac{n\log n}{\epsilon^2}\Bigr).
+\end{equation}
+\added{By Markov's inequality, the norm is at most $2\epsilon$ with
+probability at least $1/2$. Then $H$ is a spectral sparsifier with parameter
+$2\epsilon$ by \eqref{L10:eq:want}, and it has at most
+$N = O(n\log n/\epsilon^2)$ edges.}
+
+This still leaves some questions:
+\begin{itemize}
+  \item How should we interpret the $p_e$? (\Cref{L11:cor:pe-reff}: up to the factor
+    $n-1$, they are effective resistances.)
+  \item Can we compute the $p_e$ quickly enough for this to be useful?
+\end{itemize}
+
+\subsection{Algorithmics of the construction}\label{L10:sec:algorithmics}
+
+It is easy to see that the construction runs in polynomial time: the whole
+procedure is constructive and uses only standard linear algebra operations.
+The bottleneck is computing the $p_e$, which involves a matrix
+(pseudo)inversion and a few multiplications. One can actually do it in nearly
+linear time. This requires two main components:
+\begin{itemize}
+  \item a nearly linear time algorithm for solving linear systems of the form
+    $Lx = b$ when $L$ is a Laplacian, which lets one compute a single
+    effective resistance very quickly;
+  \item a way to compute all the $p_e$ by solving logarithmically many linear
+    systems, which uses the Johnson--Lindenstrauss lemma.
+\end{itemize}
+
+\subsection{The general setup: leverage scores}\label{L11:sec:leverage}
+
+A quick comment: the argument did not really use much about graphs. In this
+subsection $v_1, \dots, v_m$ are arbitrary vectors in $\R^n$ (not vertices or
+eigenvectors). The general setup is a matrix
+\[
+  M = \sum_{t=1}^m v_tv_t^\top, \qquad v_t \in \R^n,\quad m \gg n,
+\]
+which we want to approximate using fewer of the vectors $v_t$. One can get a
+spectral $\epsilon$-approximation of $M$ from $O(n\log n/\epsilon^2)$ samples
+by sampling with probabilities proportional to the \emph{leverage scores}
+\[
+  v_t^\top M^{-1}v_t .
+\]
+\added{The proof is just the one in \cref{L10:sec:sampling}, with $L_G$ replaced by $M$
+and $b_e$ by $v_t$. If $M$ is invertible, the vectors $q_t = M^{-1/2}v_t$
+satisfy $\sum_t q_tq_t^\top = I$ and $\norm{q_t}^2 = v_t^\top M^{-1}v_t$. So
+the leverage scores add up to $\tr(I) = n$. We sample
+$\tau_t = \sqrt{n/\norm{q_t}^2}\,q_t$ with probability $\norm{q_t}^2/n$ and
+apply the Rudelson--Vershynin bound with $t = \sqrt n$. If $M$ is singular,
+$M^\dagger$ replaces $M^{-1}$ and $\rank M$ replaces $n$. The graph case is
+$M = L_G$ and $v_e = b_e$, with $\rank L_G = n-1$.}

@@ -1,0 +1,338 @@
+\section{Random Walks and Mixing}\label{sec:random-walks}
+
+This section turns to random walks on graphs. We set up the walk matrix and
+the stationary distribution, see that a plain random walk need not converge,
+and fix this with the lazy walk. We then translate the facts we know about
+Laplacian eigenvalues into facts about the eigenvalues of the walk, and prove
+that the lazy walk approaches its stationary distribution at a rate governed
+by the spectral gap. Through Cheeger's inequality that rate is controlled by
+the conductance of the graph. These bounds are what make sampling by random
+walks work in \cref{sec:counting}.
+
+\subsection{The walk matrix and the stationary distribution}\label{L05:sec:walks}
+
+Let $G = (V,E)$ be an undirected graph. A \emph{random walk} on $G$ starts at
+some vertex $v$ and repeats the following step: move to a uniformly random
+neighbor of the current vertex (\cref{L05:fig:hexagon}, left).
+
+\paragraph{Probability vectors.} Let $p_t(v)$ denote the probability that the
+walk is at vertex $v$ at time $t$. We think of $p_t$ as a vector in $\R^n$,
+with $\sum_{v\in V} p_t(v) = 1$. If the walk is at vertex $u$ at time $t$,
+then at time $t+1$ it is at each neighbor $v$ of $u$ with probability
+$1/d(u)$. So
+\[
+  p_{t+1}(v) = \sum_{u} \Pr[\text{at } u \text{ at time } t]\cdot
+               \Pr[\text{go from } u \text{ to } v \text{ at time } t+1]
+             = \sum_{(u,v)\in E} p_t(u)\cdot\frac{1}{d(u)} .
+\]
+We can write this with a matrix $W = W_G$:
+\[
+  [W_G]_{i,j} =
+  \begin{cases}
+    \dfrac{1}{d(j)} & (i,j) \in E,\\[1ex]
+    0 & \text{otherwise,}
+  \end{cases}
+  \qquad\text{that is,}\qquad W_G = A D^{-1},
+\]
+and then $p_{t+1} = W p_t$. Note the unfortunate ordering: $[W_G]_{i,j}$ is
+the probability of going from $j$ to $i$.
+
+\paragraph{The stationary distribution.} Let
+\[
+  \pi(u) = \frac{d(u)}{\sum_{v\in V} d(v)} .
+\]
+
+\begin{claim}\label{L05:clm:prob}
+$\pi$ is a probability vector.
+\end{claim}
+
+\begin{proof}
+Its coordinates are positive, and they sum to
+$\sum_u d(u) / \sum_v d(v) = 1$.
+\end{proof}
+
+\begin{claim}\label{L05:clm:stationary}
+$W\pi = \pi$.
+\end{claim}
+
+\begin{proof}
+For a vertex $k$, the entry $W_{ki}$ is $1/d(i)$ when $(i,k)\in E$ and $0$
+otherwise, so
+\[
+  [W\pi](k) = \sum_i W_{ki}\,\pi(i)
+  = \frac{1}{\sum_{v\in V} d(v)} \sum_{(i,k)\in E}
+    \added{\frac{1}{d(i)}\, d(i)}
+  = \frac{1}{\sum_{v\in V} d(v)}\, d(k) = \pi(k). \qedhere
+\]
+\end{proof}
+
+So if the walk has distribution $\pi$ at step $t$, it has the same
+distribution at step $t+1$. This means that $\pi$ is an eigenvector of $W$
+with eigenvalue $1$. Since $\pi$ is a multiple of the degree vector
+$\mathbf{d} = D\1$, we could also take $\mathbf{d}$ as the eigenvector.
+
+\subsection{Periodicity and the lazy walk}\label{L05:sec:lazy}
+
+A natural guess is that if we walk around long enough, we eventually end up
+arbitrarily close to the stationary distribution, whatever the starting
+vertex. This is not true. Start the walk on the $6$-cycle at a single vertex
+(\cref{L05:fig:hexagon}, right). The graph is bipartite, and if the walk is
+on the left side at time $0$, it is on the left side at every even time and
+on the right side at every odd time. So the distribution can never converge
+to the stationary distribution.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1]
+  \begin{scope}
+    \foreach \k in {0,...,5}
+      \coordinate (h\k) at ({60*\k}:1);
+    \draw[thick] (h0) -- (h1) -- (h2) -- (h3) -- (h4) -- (h5) -- cycle;
+    \foreach \k in {0,1,2,4,5}
+      \fill (h\k) circle (1.5pt);
+    \fill (h3) circle (5pt);
+  \end{scope}
+  \begin{scope}[xshift=4cm]
+    \foreach \k in {0,...,5}
+      \coordinate (g\k) at ({60*\k+20}:1);
+    \draw (g0) -- (g1) -- (g2) -- (g3) -- (g4) -- (g5) -- cycle;
+    \foreach \k in {0,...,5}
+      \fill (g\k) circle (1.2pt);
+    \foreach \k/\v in {0/0,1/0,2/0,3/0,4/0,5/1}
+      \node at ({60*\k+20}:1.3) {\small $\v$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: a random walk on the $6$-cycle; the large dot is the current
+vertex. Right: the starting distribution $p_0$, with all of its mass on one
+vertex. Because the $6$-cycle is bipartite, $p_t$ alternates between the two
+sides and does not converge.}
+\label{L05:fig:hexagon}
+\end{figure}
+
+\paragraph{The easy fix: a lazy random walk.} At each time $t$:
+\begin{itemize}
+  \item with probability $1/2$, take a step of the random walk;
+  \item with probability $1/2$, stay where you are.
+\end{itemize}
+One can show that this breaks the periodicity. The lazy walk has the
+transition matrix
+\[
+  W' = \frac{W + I}{2} = \frac{I + AD^{-1}}{2}.
+\]
+
+\subsection{The normalized walk matrices}\label{L05:sec:normalized}
+
+The matrices $W = AD^{-1}$ and $W' = (I + AD^{-1})/2$ are not symmetric,
+which could make things complicated. So we define symmetric versions. The
+\emph{normalized walk matrix} is
+\[
+  W_N = D^{-1/2} W D^{1/2} = D^{-1/2} A D^{-1/2},
+\]
+and the \emph{normalized lazy walk matrix} is
+\[
+  W'_N = D^{-1/2} \added{W' D^{1/2}} = \frac{I + D^{-1/2} A D^{-1/2}}{2}.
+\]
+
+\begin{claim}\label{L05:clm:similar}
+$W_N$ and $W$ have the same eigenvalues, and related eigenvectors: $v$ is an
+eigenvector of $W_N$ with eigenvalue $\theta$ if and only if $D^{1/2}v$ is
+an eigenvector of $W$ with eigenvalue $\theta$.
+\end{claim}
+
+\begin{proof}
+Suppose $W_N v = \theta v$ and let $q = D^{1/2} v$. Then
+\[
+  \theta v = W_N v = D^{-1/2} W D^{1/2} v = D^{-1/2} W q .
+\]
+Multiplying on the left by $D^{1/2}$ gives $Wq = \theta D^{1/2} v = \theta q$,
+so $q$ is an eigenvector of $W$ with eigenvalue $\theta$. \added{The same
+computation run backwards, starting from $Wq = \theta q$ and
+$v = D^{-1/2}q$, gives the converse.}
+\end{proof}
+
+Since $W$ has the eigenvector $\mathbf{d} = D\1$ with eigenvalue $1$
+(\cref{L05:clm:stationary}), the normalized walk matrix has the eigenvector
+$D^{-1/2}\mathbf{d} = D^{1/2}\1$ with eigenvalue $1$. Likewise for $W'_N$ and
+$W'$.
+
+\begin{claim}\label{L05:clm:WN}
+$W_N = I - N$.
+\end{claim}
+
+\begin{proof}
+\added{$W_N = D^{-1/2} A D^{-1/2} = D^{-1/2}(D - L)D^{-1/2}
+= I - D^{-1/2} L D^{-1/2} = I - N$.}
+\end{proof}
+
+So the eigenvalues of $W_N$ are $1 - (\text{eigenvalues of } N)$, and it
+makes sense to order them the opposite way:
+\[
+  1 = \mu_1 \ge \mu_2 \ge \dots \ge \mu_n, \qquad \mu_i = 1 - \nu_i .
+\]
+We can now translate theorems about Laplacians into theorems about these
+$\mu_i$.
+
+\begin{proposition}\label{L05:prop:walk-eigs}
+Let $\mu_i$ be the eigenvalues of $W_N$ and $\mu'_i$ the $i$th eigenvalue of
+$W'_N$, both in decreasing order.
+\begin{enumerate}[label=(\alph*)]
+  \item All $\mu_i$ lie in $[-1, 1]$.
+  \item If $G$ is connected then $\mu_2 < 1$. This implies that the
+    stationary distribution is unique.
+  \item The eigenvalue $-1$ occurs only for bipartite graphs (exercise).
+  \item All $\mu'_i$ lie in $[0, 1]$, and if $G$ is connected then
+    $\mu'_2 < 1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\added{(a) Since $\mu_i = 1 - \nu_i$, this says $0 \le \nu_i \le 2$. With
+$x = D^{1/2}y$, the Rayleigh quotient of $N$ is
+$\sum_{(u,v)\in E}(y(u)-y(v))^2 / \sum_u d(u) y(u)^2$. This is at least $0$,
+and it is at most $2$ since $(a-b)^2 \le 2a^2 + 2b^2$. (b) If $G$ is
+connected, the kernel of $L$ is spanned by $\1$ (\cref{L02:clm:nullspace}), so the
+kernel of $N = D^{-1/2}LD^{-1/2}$ is spanned by $D^{1/2}\1$. So
+$\nu_2 > 0$ and $\mu_2 < 1$. Then the eigenvalue $1$ of $W_N$ has a
+one-dimensional eigenspace, and by \cref{L05:clm:similar} so does the
+eigenvalue $1$ of $W$. This eigenspace contains only one probability vector.
+(d) $W'_N = (I + W_N)/2$, so $\mu'_i = (1 + \mu_i)/2$, and (a) and (b) give
+the claims.} Part (c) is left as an exercise.
+\end{proof}
+
+\begin{exercise}\label{L05:ex:bipartite}
+Show that if $-1$ is an eigenvalue of $W_N$, then $G$ is bipartite
+\added{(if $G$ is not connected: some connected component of $G$ is
+bipartite)}.
+\end{exercise}
+
+\subsection{\texorpdfstring{$\ell_2$}{l2} convergence}\label{L05:sec:l2}
+\label{L06:sec:l2proof}
+
+Let the \emph{spectral gap} be
+\[
+  \gamma = 1 - \mu'_2
+\]
+(we write $\gamma$, since $\lambda$ is reserved for Laplacian eigenvalues).
+Define the $\ell_2$ distance between
+probability distributions $p$ and $q$ by
+\[
+  \norm{p - q}_2 = \sqrt{\sum_i (p_i - q_i)^2} .
+\]
+
+\begin{theorem}\label{L05:thm:l2}
+Let $p_0$ be an initial probability distribution, and let
+$p_t = \added{(W')^t} p_0$ be the distribution after $t$ steps of the lazy
+random walk. Then
+\[
+  \norm{p_t - \pi}_2 \le (1 - \gamma)^t \sqrt{\frac{\max_x d(x)}{\min_y d(y)}} .
+\]
+\end{theorem}
+
+We prove \cref{L05:thm:l2} when $G$ is regular; the irregular case is similar
+and is left as an exercise (\cref{L06:ex:irregular}).
+
+\begin{proof}[Proof for regular $G$]
+If $G$ is $d$-regular then $\pi = \frac{1}{n}\1$, and the degree term
+$\sqrt{\max_x d(x)/\min_y d(y)}$ equals $1$, so we must show
+$\norm{p_t - \pi}_2 \le (1-\gamma)^t$. \added{Since $D = dI$, the matrix
+$W' = (I + A/d)/2 = W'_N$ is symmetric, so it has an orthonormal basis of
+eigenvectors $v_1, \dots, v_n$ with eigenvalues
+$1 = \mu'_1 \ge \mu'_2 \ge \dots \ge \mu'_n \ge 0$, and
+$v_1 = \frac{1}{\sqrt n}\1$.}
+
+Write $p_0$ in the eigenbasis of $W'$:
+\[
+  p_0 = \sum_{i=1}^n c_i v_i = c_1 v_1 + \sum_{i=2}^n c_i v_i,
+  \qquad\text{where } c_i = p_0^\top v_i .
+\]
+Then
+\[
+  (W')^t p_0 = c_1 v_1 + \sum_{i=2}^n c_i\, {\mu'_i}^{t}\, v_i .
+\]
+Here \added{$c_1 v_1 = \bigl(\tfrac{1}{\sqrt n}\1^\top p_0\bigr)
+\tfrac{1}{\sqrt n}\1 = \tfrac1n \1 = \pi$}, because the entries of $p_0$
+sum to $1$. So, using orthonormality of the $v_i$,
+\[
+  \norm{p_t - \pi}_2
+  = \Bigl\lVert \sum_{i=2}^n c_i\, {\mu'_i}^{t}\, v_i \Bigr\rVert_2
+  = \sqrt{\sum_{i=2}^n c_i^2\, {\mu'_i}^{2t}} .
+\]
+For $i \ge 2$ we have $0 \le \mu'_i \le \mu'_2$, so
+\[
+  \norm{p_t - \pi}_2
+  \le {\mu'_2}^{t} \sqrt{\sum_{i=2}^n c_i^2}
+  \le {\mu'_2}^{t} \added{\sqrt{\sum_{i=1}^n (v_i^\top p_0)^2}}
+  \le {\mu'_2}^{t} = (1 - \gamma)^t .
+\]
+\added{The last inequality uses
+$\sum_{i=1}^n (v_i^\top p_0)^2 = \norm{p_0}_2^2 \le \norm{p_0}_1^2 = 1$.}
+\end{proof}
+
+\subsection{\texorpdfstring{$\ell_\infty$}{l-infinity} convergence}%
+\label{L06:sec:linf}
+
+\begin{theorem}\label{L06:thm:linf}
+For any vertex $v$,
+\[
+  \abs{p_t(v) - \pi(v)} \le (1 - \gamma)^t \sqrt{\frac{d(v)}{\min_y d(y)}} .
+\]
+\end{theorem}
+
+The proof is pretty much identical to that of \cref{L05:thm:l2}; we leave
+it, and the irregular case of \cref{L05:thm:l2}, as an exercise.
+
+\begin{exercise}\label{L06:ex:irregular}
+Prove \cref{L06:thm:linf}, and prove \cref{L05:thm:l2} for graphs that are
+not regular.
+\end{exercise}
+
+\subsection{Conductance controls mixing}\label{L06:sec:cheeger}
+
+Cheeger's inequality for the normalized Laplacian (\cref{L04:thm:cheegerN}) says
+$\Phi(G)^2/2 \le \nu_2 \le 2\Phi(G)$, where $\nu_2$ is the second smallest
+eigenvalue of $N$. \added{Since $\mu'_2 = (1 + \mu_2)/2$ and
+$\mu_2 = 1 - \nu_2$, we have $\nu_2 = 2(1 - \mu'_2) = 2\gamma$.} So in terms
+of the walk, Cheeger's inequality becomes
+\begin{equation}\label{L06:eq:cheeger-walk}
+  \frac{\Phi(G)^2}{2} \le \added{2(1 - \mu'_2)} \le 2\Phi(G),
+  \qquad\text{that is,}\qquad
+  \frac{\Phi(G)^2}{4} \le \gamma \le \Phi(G).
+\end{equation}
+
+So $\Phi(G)$ is related to the rate of convergence: by \cref{L05:thm:l2}
+and \cref{L06:thm:linf}, the distance to $\pi$ shrinks by a factor
+$1 - \gamma \le 1 - \Phi(G)^2/4$ per step. Proving lower bounds on $\Phi$
+lets us prove that a walk mixes quickly, and this is often \emph{much} easier
+than computing eigenvalues. For example, one can show this way that random
+walks on unweighted undirected graphs mix in polynomial time.
+\added{If $G$ is connected with $m$ edges, every nonempty proper $S$
+has $e(S) \ge 1$ and $\min(d(S), d(\bar S)) \le d(V)/2 = m$, so
+$\Phi(G) \ge 1/m$ and $\gamma \ge 1/(4m^2)$. By \cref{L06:thm:linf},
+$\abs{p_t(v) - \pi(v)} \le e^{-\gamma t}\sqrt{n}$, so $O(m^2 \log(n/\eps))$
+steps bring every entry within $\eps$ of $\pi$.}
+
+Why should cuts be related to mixing? Pictures help
+(\cref{L06:fig:cut-mixing}).
+
+\begin{figure}[htbp]
+\centering
+\input{figures/L06-cut-mixing}
+\caption{Three snapshots of a random walk on a graph with one very sparse
+cut. The graph consists of two dense, randomly wired clusters of fifteen
+vertices each, drawn as circles, joined by a path of three edges through two
+middle vertices of degree~$2$. (a) Each vertex is labeled with its stationary
+probability, which is proportional to its degree (values from about $0.015$
+to $0.052$; the two path vertices have $0.01031$). (b) The walk started
+inside the left cluster, at $t = 20$, drawn with dot areas proportional to
+$p_t(v)$, next to the stationary distribution drawn the same way: almost all
+of the mass (about $94\%$) is still in the left cluster. (c) The same walk at
+$t = 90$, with each vertex labeled by $p_t(v)/\pi(v)$: about $1.49$--$1.50$
+throughout the left cluster ($1.46$ at the vertex attached to the path),
+$1.15$ and $0.83$ on the two path vertices, and $0.40$--$0.43$ throughout the
+right cluster ($0.52$ at the vertex attached to the path). Within each
+cluster the walk has already equilibrated, but mass leaks across the sparse
+cut slowly. \added{The walk is the simple walk $p_t = W^t p_0$ with
+$W = AD^{-1}$, started at one vertex; the lazy walk gives the same pictures at
+times $40$ and $180$.}}
+\label{L06:fig:cut-mixing}
+\end{figure}

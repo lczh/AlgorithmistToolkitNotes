@@ -1,0 +1,402 @@
+\section{Diameter, Eigenvalues, and Chebyshev Polynomials}\label{sec:diameter}
+
+Eigenvalues are related to cuts (\cref{sec:cheeger}) and to the mixing of
+random walks (\cref{sec:random-walks}), and they give a lot more structural
+information about a graph. This section shows that they bound the diameter.
+A first bound comes for free from the mixing bound of \cref{L06:thm:linf}.
+Looking at what that proof really used, namely that a polynomial in the walk
+matrix has no zero entries, leads to a much better bound, obtained by
+choosing a better polynomial: a shifted and scaled Chebyshev polynomial.
+These polynomials come from approximation theory, and they return in the
+iterative methods for linear systems of \cref{ch:optimization}.
+
+\subsection{Diameters and eigenvalues}\label{L08:sec:intro}
+
+The intuition is simple:
+\begin{itemize}
+  \item well-connected graphs have big $\lambda_2$;
+  \item well-connected graphs have small diameter;
+  \item so graphs with big $\lambda_2$ should have small diameter.
+\end{itemize}
+
+\paragraph{Setting.} In this section $\delta$ denotes the
+diameter of $G$, and we assume that $G$ is $d$-regular; this
+simplifies the arguments but does not change the results. Let
+\[
+  M = \frac{A}{2d} + \frac{\added{I}}{2}
+\]
+be the lazy random walk matrix. For a $d$-regular graph,
+$M = W' = W'_N$ in the notation of \cref{L05:sec:normalized}, so $M$ is symmetric and its
+eigenvalues are $1 = \mu'_1 \ge \mu'_2 \ge \dots \ge \mu'_n \ge 0$. Let
+\[
+  \gamma = 1 - \mu'_2
+\]
+be the spectral gap.
+
+\subsection{A first bound}\label{L08:sec:first}
+
+\begin{claim}\label{L08:clm:first}
+For any \added{connected} $d$-regular $G$,
+\[
+  \delta \le \frac{\ln n}{\gamma} .
+\]
+\end{claim}
+
+\begin{proof}
+We have already done it! Let $u$ and $v$ be the vertices that are farthest
+from each other, so that $\dist(u,v) = \delta$. Start a lazy random walk at
+$u$, and let $p_t(v)$ be the probability that the walk is at $v$ at time $t$.
+By the $\ell_\infty$ convergence theorem (\cref{L06:thm:linf}),
+\[
+  \abs{p_t(v) - \pi(v)} \le (1 - \gamma)^t
+    \sqrt{\frac{d(v)}{\min_y d(y)}} = (1 - \gamma)^t ,
+\]
+since all degrees are equal. If $p_t(v) > 0$, then $\delta \le t$.
+\added{Each step moves the walk along at most one edge, so it cannot reach
+$v$ in fewer than $\delta$ steps.} \added{Since $\pi(v) = 1/n$,} if
+$\abs{p_t(v) - \pi(v)} < \frac1n$ then $p_t(v) > 0$, and so $\delta \le t$.
+If $t = \frac{\ln n}{\gamma}$, then
+\[
+  (1 - \gamma)^t = (1 - \gamma)^{\frac{\ln n}{\gamma}}
+  \le \Bigl(\frac1e\Bigr)^{\ln n} = \frac1n .
+\]
+\added{This inequality is in fact strict, since $1 - \gamma < e^{-\gamma}$
+for $\gamma > 0$, and the strict version is what we need above.}
+\end{proof}
+
+\added{We have ignored rounding here. The walk only has integer times, so
+the proof applies to $t = \lceil \ln n/\gamma \rceil$ and shows
+$\delta \le \lceil \ln n/\gamma\rceil$. The same rounding applies to
+\cref{L08:thm:better} below. The rounding can matter: for $G = K_2$ we have
+$n = 2$, $M = \frac12 J$, $\mu'_2 = 0$ and $\gamma = 1$, so
+$\ln n/\gamma = \ln 2 < 1 = \delta$, and \cref{L08:clm:first} fails without
+the ceiling.}
+
+\subsection{Can we do better?}\label{L08:sec:polys}
+
+\paragraph{What just happened?} If the $(u,v)$th entry of $A^k$ is nonzero,
+there is a path of length at most $k$ from $u$ to $v$. Replacing $A$ with $M$
+does not change this. \added{Since $M = (A + dI)/(2d)$, the matrix $M^k$ is
+a combination of $I, A, \dots, A^k$ with positive coefficients. So its
+$(u,v)$ entry is positive exactly when $\dist(u,v) \le k$.} Let $\chi_u$ and
+$\chi_v$ be the corresponding basis vectors. What the proof showed is that,
+for $k = \ln n/\gamma$,
+\[
+  \Bigl\lvert \chi_v^\top M^k \chi_u - \frac1n \Bigr\rvert < \frac1n ,
+\]
+and in particular $\chi_v^\top M^k \chi_u \ne 0$.
+
+\paragraph{Using other polynomials.} Let $p(x) = \sum_{j=\added{0}}^k c_j x^j$
+be a polynomial of degree at most $k$. We can apply it to the matrix $M$:
+\[
+  p(M) = \sum_{j=\added{0}}^k c_j M^j .
+\]
+If $p(M)$ has no zero entries, then $\delta \le k$. Why? \added{The
+$(v,u)$ entry of $p(M)$ is $\sum_j c_j (M^j)_{vu}$. If $\dist(u,v) > k$,
+every $(M^j)_{vu}$ with $j \le k$ is zero, and then so is the $(v,u)$ entry
+of $p(M)$.}
+
+\begin{claim}\label{L08:clm:poly}
+Let $p$ be a polynomial of degree at most $k$. Suppose $p(1) = 1$ and
+$\abs{p(\mu'_i)} < \frac1n$ for all $i \ge 2$. Then $\delta \le k$.
+\end{claim}
+
+\begin{proof}
+Let $v_1, \dots, v_n$ be an orthonormal basis of eigenvectors of $M$, with
+$M v_i = \mu'_i v_i$ and $v_1 = \frac{1}{\sqrt n}\1$. Then
+$p(M) = \sum_i p(\mu'_i) v_i v_i^\top$, so for any two vertices $a$ and $b$,
+\begin{align*}
+  \chi_a^\top p(M) \chi_b
+  &= \chi_a^\top \Bigl(\sum_i p(\mu'_i) v_i v_i^\top\Bigr) \chi_b
+   = \sum_i p(\mu'_i)\, v_i(a)\, v_i(b) \\
+  &= \frac1n + \sum_{i=2}^n p(\mu'_i)\, v_i(a)\, v_i(b)
+   \ge \frac1n - \sum_{i=2}^n \abs{p(\mu'_i)}\,\abs{v_i(a)}\,\abs{v_i(b)} \\
+  &\ge \frac1n - \max_{i\ge2}\abs{p(\mu'_i)}
+       \Bigl(\sum_{i=2}^n \abs{v_i(a)}^2\Bigr)^{1/2}
+       \Bigl(\sum_{i=2}^n \abs{v_i(b)}^2\Bigr)^{1/2} \\
+  &\ge \frac1n - \max_{i\ge2}\abs{p(\mu'_i)} > 0 .
+\end{align*}
+\added{In the second line, the $i = 1$ term is
+$p(1)\,v_1(a)\,v_1(b) = 1\cdot\frac{1}{\sqrt n}\cdot\frac{1}{\sqrt n}$. The
+third line is the Cauchy--Schwarz inequality. The last line uses
+$\sum_{i=1}^n v_i(a)^2 = 1$: the matrix with columns $v_1, \dots, v_n$ is
+orthogonal, so its rows are unit vectors too.} So $p(M)$ has no zero
+entries, and $\delta \le k$.
+\end{proof}
+
+\added{With $p(x) = x^k$ this is the first bound again:
+$\abs{(\mu'_i)^k} \le (1-\gamma)^k$ for $i \ge 2$. The question is whether
+some other polynomial with $p(1) = 1$ is small on all the other eigenvalues at
+a lower degree.}
+
+\subsection{Magic polynomials}\label{L08:sec:magic}
+
+We assert the existence of magic polynomials with the following properties.
+They come back in the analysis of iterative methods for linear systems
+(\cref{L19:sec:better,L20:sec:analysis}).
+
+\begin{claim}\label{L08:clm:magic}
+For any $t \in (0,1)$ and any $k \ge 0$ there exists a polynomial
+$p_k^{(t)}$ such that
+\begin{itemize}
+  \item $p_k^{(t)}$ is of degree $k$;
+  \item $p_k^{(t)}(1) = 1$;
+  \item $\abs{p_k^{(t)}(x)} \le 2\bigl(1 + 2\sqrt t\bigr)^{-k}$ for any
+    $x \in [0, 1 - t]$.
+\end{itemize}
+\end{claim}
+
+The proof is the construction in \cref{L08:sec:chebyshev}. \added{Compare
+this with $x^k$, which also has degree $k$ and value $1$ at $x = 1$. On
+$[0, 1-t]$ it gets as large as $(1-t)^k \approx e^{-tk}$, so it is small only
+once $k$ is of order $1/t$. But $2(1 + 2\sqrt t)^{-k}$ is already small once
+$k$ is of order $1/\sqrt t$.} \Cref{L08:fig:magic} shows some examples.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \foreach \tpar/\spar/\kpar/\Tkpar/\cpos/\rpos in {
+      0.1/0.9/2/1.987654/0/0, 0.1/0.9/5/13.233941/1/0,
+      0.1/0.9/10/349.274405/2/0, 0.1/0.9/20/243984.219727/3/0,
+      0.01/0.99/2/1.081624/0/1, 0.01/0.99/5/1.54703/1/1,
+      0.01/0.99/10/3.786606/2/1, 0.01/0.99/20/27.676765/3/1,
+      0.001/0.999/2/1.008016/0/2, 0.001/0.999/5/1.050452/1/2,
+      0.001/0.999/10/1.206899/2/2, 0.001/0.999/20/1.913209/3/2} {
+    \begin{axis}[at={(\cpos*3.55cm,-\rpos*3.45cm)},
+        width=4.1cm, height=3.7cm,
+        xmin=0, xmax=1, ymin=-1.08, ymax=1.08,
+        xtick={0,0.5,1}, ytick={-1,0,1},
+        tick label style={font=\tiny},
+        title={\scriptsize $t = \tpar$, $k = \kpar$},
+        title style={yshift=-1.2ex}]
+      \addplot[thick, domain=0:\spar, samples=201]
+        {cos(\kpar*acos(max(-1,min(1,2*x/\spar-1))))/\Tkpar};
+      \addplot[thick, domain=\spar:1, samples=31]
+        {cosh(\kpar*ln(max(1,2*x/\spar-1)+sqrt(max(0,(2*x/\spar-1)^2-1))))/\Tkpar};
+      \addplot[dashed, domain=0:1, samples=101] {x^\kpar};
+      \draw[gray] (axis cs:\spar,-1.08) -- (axis cs:\spar,1.08);
+    \end{axis}
+  }
+\end{tikzpicture}
+\caption{The magic polynomial $p_k^{(t)}$ (solid) and $x^k$ (dashed) on
+$[0,1]$, for $t = 0.1$, $0.01$, $0.001$ (rows) and $k = 2, 5, 10, 20$
+(columns); the vertical line is at $x = 1 - t$. Both polynomials equal $1$ at
+$x = 1$, but on $[0, 1-t]$ the magic polynomial is much smaller once $k$ is
+large compared with $1/\sqrt t$.}
+\label{L08:fig:magic}
+\end{figure}
+
+\subsection{The better bound}\label{L08:sec:better}
+
+If we set $t = \gamma$ in \cref{L08:clm:magic}, we get a polynomial $p$ of
+degree $k$ such that
+\begin{itemize}
+  \item $p(\added{1}) = 1$;
+  \item $\abs{p(x)} \le 2\bigl(1 + \added{2\sqrt{\gamma}}\bigr)^{-k}$ for any
+    $x \in [0, \mu'_2]$.
+\end{itemize}
+\added{Here $[0, 1-\gamma] = [0, \mu'_2]$ contains all the eigenvalues
+$\mu'_2, \dots, \mu'_n$, which are nonnegative since the walk is lazy.} If
+$k \ge \bigl(1 + \added{\frac{1}{2\sqrt\gamma}}\bigr)\ln(2n)$, we can show
+that $\added{\abs{p(x)}} < \frac1n$ for all $x \in [0, \mu'_2]$.
+\added{Write $a = 2\sqrt\gamma$. Since $\ln(1 + a) > \frac{a}{1+a}$
+for $a > 0$,
+\[
+  2(1 + a)^{-k} = 2e^{-k\ln(1+a)} < 2e^{-k a/(1+a)}
+  \le 2e^{-\ln(2n)} = \frac1n .
+\]}
+\Cref{L08:clm:poly} then gives:
+
+\begin{theorem}\label{L08:thm:better}
+For any \added{connected} $d$-regular graph $G$,
+\[
+  \delta \le \Bigl(1 + \frac{1}{2\sqrt\gamma}\Bigr)\ln(2n) .
+\]
+\end{theorem}
+
+\added{For small $\gamma$ this is about $\ln(2n)/(2\sqrt\gamma)$, compared
+with $\ln n/\gamma$ in \cref{L08:clm:first}: the dependence on the spectral
+gap improves from $1/\gamma$ to $1/\sqrt\gamma$.}
+
+\subsection{Chebyshev polynomials}\label{L08:sec:chebyshev}
+
+There are a couple of equivalent definitions; we start with the following.
+In this subsection $d$ denotes the degree of a polynomial, not the degree of a
+vertex.
+
+\begin{definition}\label{L08:def:chebyshev}
+The $d$th \emph{Chebyshev polynomial} $T_d$ is the polynomial such that
+\[
+  \cos(d\theta) = T_d(\cos\theta) \qquad\text{for all } \theta .
+\]
+\end{definition}
+
+It is not obvious that this is a polynomial (yet). Let
+$z = e^{i\theta} = x + iy$. Then
+\[
+  x = \cos\theta = \tfrac12(z + \bar z) = \tfrac12\Bigl(z + \frac1z\Bigr),
+  \qquad
+  T_d(x) = \cos(d\theta) = \operatorname{Re}\bigl(e^{id\theta}\bigr)
+         = \tfrac12\Bigl(z^d + \frac{1}{z^d}\Bigr).
+\]
+
+\begin{claim}\label{L08:clm:recurrence}
+$T_d(x) = 2x\,T_{d-1}(x) - T_{d-2}(x)$, or equivalently
+$T_d(x) + T_{d-2}(x) = 2x\,T_{d-1}(x)$.
+\end{claim}
+
+\begin{proof}
+We have
+\[
+  z^d + z^{d-2} = z^{d-1}\Bigl(z + \frac1z\Bigr)
+  \qquad\text{and}\qquad
+  \frac{1}{z^d} + \frac{1}{z^{d-2}}
+    = \frac{1}{z^{d-1}}\Bigl(\frac1z + z\Bigr).
+\]
+Adding the two and dividing by $2$,
+\[
+  \tfrac12\Bigl(z^d + \frac{1}{z^d}\Bigr)
+  + \tfrac12\Bigl(z^{d-2} + \frac{1}{z^{d-2}}\Bigr)
+  = \tfrac12\Bigl(z^{d-1} + \frac{1}{z^{d-1}}\Bigr)\Bigl(z + \frac1z\Bigr),
+\]
+which is $T_d(x) + T_{d-2}(x) = T_{d-1}(x)\cdot 2x$.
+\end{proof}
+
+Since $T_0(x) = 1$ and $T_1(x) = x$, the recurrence shows that these are
+polynomials, $T_d$ of degree $d$:
+\[
+  T_0(x) = 1,\quad T_1(x) = x,\quad T_2(x) = 2x^2 - 1,\quad
+  T_3(x) = 4x^3 - 3x,\quad T_4(x) = 8x^4 - 8x^2 + 1 .
+\]
+\Cref{L08:fig:chebyshev} shows a few of them. On $[-1,1]$ they oscillate
+between $-1$ and $1$; outside $[-1,1]$ they grow very fast.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \foreach \tdeg/\tfun/\cpos in {2/{2*x^2-1}/0, 3/{4*x^3-3*x}/1,
+      4/{8*x^4-8*x^2+1}/2, 5/{16*x^5-20*x^3+5*x}/3} {
+    \begin{axis}[at={(\cpos*3.55cm,0)}, width=4.1cm, height=3.7cm,
+        xmin=-1, xmax=1, ymin=-1.08, ymax=1.08,
+        xtick={-1,0,1}, ytick={-1,0,1}, tick label style={font=\tiny},
+        title={\scriptsize $T_{\tdeg}$ on $[-1,1]$},
+        title style={yshift=-1.2ex}]
+      \addplot[thick, domain=-1:1, samples=121] {\tfun};
+    \end{axis}
+  }
+  \begin{axis}[at={(0,-3.6cm)}, width=4.1cm, height=3.7cm,
+      xmin=-1, xmax=1, ymin=-1.08, ymax=1.08,
+      xtick={-1,0,1}, ytick={-1,0,1}, tick label style={font=\tiny},
+      title={\scriptsize $T_{15}$ on $[-1,1]$},
+      title style={yshift=-1.2ex}]
+    \addplot[thick, domain=-1:1, samples=301]
+      {cos(15*acos(max(-1,min(1,x))))};
+  \end{axis}
+  \begin{axis}[at={(3.55cm,-3.6cm)}, width=4.1cm, height=3.7cm,
+      xmin=-1.5, xmax=1.5, ymin=-60, ymax=60,
+      xtick={-1,0,1}, ytick={-50,0,50}, tick label style={font=\tiny},
+      title={\scriptsize $T_{5}$ on $[-1.5,1.5]$},
+      title style={yshift=-1.2ex}]
+    \addplot[thick, domain=-1.5:1.5, samples=121] {16*x^5-20*x^3+5*x};
+    \draw[gray] (axis cs:-1,-60) -- (axis cs:-1,60);
+    \draw[gray] (axis cs:1,-60) -- (axis cs:1,60);
+  \end{axis}
+  \begin{axis}[at={(7.1cm,-3.6cm)}, width=4.1cm, height=3.7cm,
+      xmin=-1.5, xmax=1.5, ymin=-1e6, ymax=1e6,
+      xtick={-1,0,1}, ytick={-1000000,0,1000000},
+      yticklabels={$-10^6$,$0$,$10^6$}, scaled y ticks=false,
+      tick label style={font=\tiny},
+      title={\scriptsize $T_{15}$ on $[-1.5,1.5]$},
+      title style={yshift=-1.2ex}]
+    \addplot[thick, domain=-1.5:-1, samples=41]
+      {-cosh(15*ln(-x+sqrt(max(0,x^2-1))))};
+    \addplot[thick, domain=-1:1, samples=101]
+      {cos(15*acos(max(-1,min(1,x))))};
+    \addplot[thick, domain=1:1.5, samples=41]
+      {cosh(15*ln(x+sqrt(max(0,x^2-1))))};
+    \draw[gray] (axis cs:-1,-1e6) -- (axis cs:-1,1e6);
+    \draw[gray] (axis cs:1,-1e6) -- (axis cs:1,1e6);
+  \end{axis}
+\end{tikzpicture}
+\caption{Chebyshev polynomials. Top: $T_2, \dots, T_5$ on $[-1,1]$. Bottom:
+$T_{15}$ on $[-1,1]$, and $T_5$ and $T_{15}$ on $[-1.5, 1.5]$, with vertical
+lines at $\pm1$; note the vertical scales ($T_{15}(1.5) \approx 9\cdot
+10^5$).}
+\label{L08:fig:chebyshev}
+\end{figure}
+
+\paragraph{A closed form.} Since $x^2 + y^2 = 1$, we have
+$y = \sqrt{1 - x^2}$ and $iy = \sqrt{x^2 - 1}$, so
+\begin{equation}\label{L08:eq:closed}
+  T_d(x) = \tfrac12\bigl(x + \sqrt{x^2 - 1}\bigr)^d
+         + \tfrac12\bigl(x - \sqrt{x^2 - 1}\bigr)^d .
+\end{equation}
+\added{Both sides are polynomials in $x$, since the odd powers of
+$\sqrt{x^2-1}$ cancel. They agree on $[-1,1]$, so they agree everywhere.}
+Some immediate properties:
+\begin{itemize}
+  \item If $x \in [-1,1]$, then $T_d(x) \in [-1,1]$. \added{(Write
+    $x = \cos\theta$.)}
+  \item If $x \ge 1 + \eta$ for some $\eta \ge 0$, then
+    \begin{equation}\label{L08:eq:growth}
+      T_d(x) \ge \tfrac12\Bigl(1 + \eta + \sqrt{2\eta + \eta^2}\Bigr)^d
+             \ge \tfrac12\bigl(1 + \sqrt{2\eta}\bigr)^d .
+    \end{equation}
+    \added{For $x \ge 1$ both terms in \eqref{L08:eq:closed} are
+    nonnegative, so $T_d(x) \ge \frac12(x + \sqrt{x^2-1})^d$, and
+    $x + \sqrt{x^2-1}$ is increasing in $x$.}
+\end{itemize}
+
+\paragraph{Shifting and scaling these gives our magic polynomials.} Let $\ell$
+be the linear function that maps $[0, 1-t]$ onto $[-1, 1]$:
+\[
+  \ell(x) = \frac{2x}{1-t} - 1,
+  \qquad
+  \ell(0) = -1,\quad \ell(1-t) = 1,\quad \ell(1) = 1 + \frac{2t}{1-t},
+\]
+and define
+\begin{equation}\label{L08:eq:magic}
+  p_k^{(t)}(x) = \frac{T_k\bigl(\ell(x)\bigr)}{T_k\bigl(\ell(1)\bigr)} .
+\end{equation}
+
+\begin{proof}[Proof of \cref{L08:clm:magic}]
+\added{The polynomial \eqref{L08:eq:magic} has degree $k$ since $\ell$ is
+linear, and $p_k^{(t)}(1) = 1$. For $x \in [0, 1-t]$ we have
+$\ell(x) \in [-1,1]$, so $\abs{T_k(\ell(x))} \le 1$. And $\ell(1) = 1 +
+\eta$ with $\eta = \frac{2t}{1-t} \ge 2t$, so by \eqref{L08:eq:growth}
+\[
+  T_k\bigl(\ell(1)\bigr) \ge \tfrac12\bigl(1 + \sqrt{2\eta}\bigr)^k
+  \ge \tfrac12\bigl(1 + 2\sqrt t\bigr)^k .
+\]
+Dividing, $\abs{p_k^{(t)}(x)} \le 2(1 + 2\sqrt t)^{-k}$ on $[0, 1-t]$.}
+\end{proof}
+
+\subsection{Polynomials and the power method}\label{L08:sec:happened}
+
+Why can't this speed up the mixing of every random walk? We leave this as a
+question.
+
+The argument also foreshadows the iterative methods of
+\cref{ch:optimization}. Suppose you have a symmetric matrix $M$ and want its
+biggest eigenvector (say normalized so that the eigenvalue is $1$), and let
+$\gamma$ be the gap between $1$ and the next eigenvalue. An easy way to get
+an approximate answer is to compute $M^k x$ for a pretty big $k$ and a random
+$x$. Why does this work?
+\begin{itemize}
+  \item The big eigenvector stays, and the smaller ones drop out.
+  \item The error term falls off like $(1 - \gamma)^{\added{k}}$, so it takes
+    about $1/\gamma$ steps to get close.
+  \item We need to be a little careful to keep things from getting too big.
+\end{itemize}
+We just found a much faster algorithm:
+\begin{itemize}
+  \item assuming we know some good bound on $\gamma$,
+  \item compute $p_k^{(\gamma)}(M)x$ instead of $M^k x$;
+  \item it converges way faster \added{(about $1/\sqrt\gamma$ steps instead
+    of $1/\gamma$, by \cref{L08:clm:magic})};
+  \item it obeys a nice three-term recurrence, which depends on the last two
+    values, not just the last one. \added{By \cref{L08:clm:recurrence},
+    $T_k(\ell(M))x = 2\ell(M)\,T_{k-1}(\ell(M))x - T_{k-2}(\ell(M))x$, so
+    each new vector costs one multiplication by $M$.}
+\end{itemize}
+\Cref{sec:iterative,sec:cg} develop this idea for solving linear systems.

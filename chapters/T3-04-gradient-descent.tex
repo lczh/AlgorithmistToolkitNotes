@@ -1,0 +1,300 @@
+\section{Gradient Descent}\label{sec:gd}
+
+We now move from linear systems to general convex optimization. This
+section asks what can be proved about gradient descent without the special
+structure of a quadratic, and which properties of the function control the
+number of iterations. It introduces the standard assumptions (Lipschitz
+continuity, smoothness, strong convexity) and analyzes gradient descent for
+smooth functions, with and without strong convexity.
+
+\paragraph{Notation.} In this section and the rest of the chapter, $L$
+denotes a Lipschitz or smoothness constant, not a graph Laplacian, and $\mu$
+denotes a strong-convexity parameter, not an eigenvalue of a random-walk
+matrix.
+
+\subsection{Minimizing more general convex functions}\label{L21:sec:motivation}
+
+Recall what we did for linear systems in \cref{sec:iterative,sec:cg}. To solve $Ax = b$ with $A$ symmetric
+positive definite, we minimized
+\[
+  f(x) = \tfrac12 x^\top A x - b^\top x .
+\]
+The running time depended on the condition number
+$\kappa(A) = \added{\lambda_{\max}(A)/\lambda_{\min}(A)}$.
+\begin{itemize}
+  \item \emph{Gradient descent} needs $O\bigl(\kappa\log\frac1\epsilon\bigr)$
+    iterations to multiply the error by $\epsilon$.
+  \item Better algorithms (Chebyshev iteration, conjugate gradient) improve
+    this to $O\bigl(\sqrt\kappa\log\frac1\epsilon\bigr)$.
+  \item These analyses relied heavily on the precise form of $f$ (its
+    eigenvalues, and so on).
+\end{itemize}
+Gradient descent, however, makes sense for any differentiable convex function.
+This suggests several natural questions.
+\begin{itemize}
+  \item Can we give a general analysis of gradient descent?
+  \item If so, what properties of $f$ determine the number of iterations
+    needed? For instance, is there something corresponding to the condition
+    number for a non-quadratic $f$?
+  \item Is there a better algorithm, with a speedup analogous to the
+    $\kappa \to \sqrt\kappa$ improvement that Chebyshev iteration and
+    conjugate gradient gave?
+  \item Not all convex functions are differentiable. Can we do gradient
+    descent without a gradient?
+\end{itemize}
+In this section we focus on gradient descent for unconstrained optimization
+and see how different assumptions about $f$ affect the convergence bounds.
+The faster algorithm is the subject of \cref{sec:accelerated}; the last
+question is taken up in \cref{sec:subgradient}.
+
+\subsection{Gradient descent}\label{L21:sec:gd}
+
+\paragraph{Setup.} We are given a convex function $f : \R^n \to \R$ and want
+to solve
+\begin{equation}\label{L21:eq:problem}
+  \min_{x \in \R^n} f(x).
+\end{equation}
+We need to say what we mean by ``given'' and ``solve''. For now we assume
+that $f$ is differentiable, and that $f$ is given through an \emph{oracle}
+that, for any point $x$, tells us $f(x)$ and $\nabla f(x)$. We can rarely
+solve \eqref{L21:eq:problem} exactly, so we look for an almost optimal $x$.
+Let
+\[
+  f_* = \min_{x \in \R^n} f(x), \qquad X_* = \{x : f(x) = f_*\}.
+\]
+We will study two different notions of ``almost optimal'':
+\begin{itemize}
+  \item \textbf{function value near the optimal value:} $f(x) - f_* < \epsilon$;
+  \item \textbf{point near the set of optima:} $\dist(x, X_*) < \epsilon$.
+\end{itemize}
+
+\begin{algorithm}[Gradient descent]\label{L21:alg:gd}
+Start at some initial point $x_0$. For a sequence of step lengths
+$\eta_k \in \R$, set
+\begin{equation}\label{L21:eq:gd}
+  x_{k+1} = x_k - \eta_k \nabla f(x_k), \qquad k = 0, 1, 2, \dots
+\end{equation}
+\end{algorithm}
+
+It will be useful to generalize this to arbitrary norms; standard gradient
+descent corresponds to the $\ell_2$ norm. We come back to this in
+\cref{sec:general-norms}.
+
+\subsection{Assumptions}\label{L21:sec:assumptions}
+
+For later use we state the assumptions with respect to an arbitrary norm
+$\norm{\cdot}$. In that case the gradient should be measured with the dual
+norm $\norm{\cdot}_*$ (defined in \eqref{L22:eq:dual-norm}). For now, think of the case
+$\norm{\cdot} = \norm{\cdot}_* = \norm{\cdot}_2$.
+
+\begin{definition}[Convexity, Lipschitz continuity, smoothness, strong
+convexity]\label{L21:def:assumptions}
+Let $f : \R^n \to \R$.
+\begin{itemize}
+  \item \textbf{Convexity:} $f$ is convex if for all $x, y$ and all
+    $t \in [0,1]$,
+    \[
+      f\bigl((1-t)x + ty\bigr) \le (1-t) f(x) + t f(y).
+    \]
+  \item \textbf{Lipschitz:} for $L \ge 0$, $f$ is \emph{$L$-Lipschitz}
+    (with respect to $\norm{\cdot}$) if
+    \[
+      \abs{f(x) - f(y)} \le L \norm{x - y} \qquad \forall x, y \in \R^n.
+    \]
+  \item \textbf{Smoothness:} for $L \ge 0$, $f$ is \emph{$L$-smooth}
+    (with respect to $\norm{\cdot}$) if $\nabla f$ is $L$-Lipschitz:
+    \begin{equation}\label{L21:eq:smooth}
+      \norm{\nabla f(x) - \nabla f(y)}_* \le L \norm{x - y}
+      \qquad \forall x, y \in \R^n.
+    \end{equation}
+  \item \textbf{Strong convexity:} for $\mu \ge 0$, $f$ is
+    \emph{$\mu$-strongly convex} (with respect to $\norm{\cdot}$) if for all
+    $x, y$ and all $t \in [0,1]$,
+    \[
+      f\bigl((1-t)x + ty\bigr) \le (1-t) f(x) + t f(y)
+        - \frac{\mu}{2}\, t(1-t) \norm{x - y}^2 .
+    \]
+\end{itemize}
+\end{definition}
+
+The following consequences are left as exercises. We use them freely below.
+
+\begin{exercise}\label{L21:ex:first-order}
+Let $f$ be differentiable. Show that for all $x, y$:
+\begin{enumerate}[label=(\alph*)]
+  \item if $f$ is convex, then
+    $f(y) \ge f(x) + \ip{\nabla f(x)}{y - x}$;
+  \item if $f$ is $L$-smooth, then
+    \begin{equation}\label{L21:eq:smooth-upper}
+      f(y) \le f(x) + \ip{\nabla f(x)}{y - x} + \frac{L}{2}\norm{y - x}^2 ;
+    \end{equation}
+  \item if $f$ is $\mu$-strongly convex, then
+    \begin{equation}\label{L21:eq:sc-lower}
+      f(y) \ge f(x) + \ip{\nabla f(x)}{y - x} + \frac{\mu}{2}\norm{y - x}^2 ;
+    \end{equation}
+  \item if $f$ is $\mu$-strongly convex\added{ with $\mu > 0$}, then $f$ has a
+    unique minimizer $x_*$, and
+    \begin{equation}\label{L21:eq:sc-sandwich}
+      \frac{\mu}{2}\norm{x - x_*}^2 \le f(x) - f_*
+        \le \frac{1}{2\mu}\norm{\nabla f(x)}_2^2 .
+    \end{equation}
+\end{enumerate}
+\end{exercise}
+
+\subsection{Convergence of gradient descent}\label{L21:sec:analysis}
+
+We use the constant step length $\eta_k = 1/L$ and prove two bounds.
+
+\begin{claim}\label{L21:clm:smooth}
+If $f$ is $L$-smooth, then gradient descent with step length
+$\eta_k = \frac1L$ for all $k$ gives $x_k$ such that
+\[
+  f(x_k) - f_* \le O\Bigl(\frac{LR^2}{k}\Bigr), \qquad\text{where }
+  R = \added{\max_{x \,:\, f(x) \le f(x_0)}\ \min_{x_* \in X_*}
+      \norm{x - x_*}} .
+\]
+\end{claim}
+
+In words, $R$ is the largest distance from a point of the sublevel set
+$\{x : f(x) \le f(x_0)\}$ to the set of minimizers.
+
+\begin{claim}\label{L21:clm:smooth-sc}
+If $f$ is $L$-smooth and $\mu$-strongly convex, then gradient descent with
+step length $\eta_k = \frac1L$ for all $k$ gives $x_k$ such that
+\[
+  f(x_k) - f_* \le \Bigl(1 - \frac{\mu}{L}\Bigr)^{k} \bigl(f(x_0) - f_*\bigr).
+\]
+\end{claim}
+
+\added{Since $(1 - \frac{\mu}{L})^k \le e^{-k\mu/L}$, in the strongly convex
+case $O\bigl(\frac{L}{\mu}\log\frac1\epsilon\bigr)$ iterations reduce the
+initial error by a factor $\epsilon$. So the ratio $L/\mu$ plays the role of
+the condition number.} (From \cref{L22:sec:interpreting} on we write
+$\kappa = L/\mu$.)
+
+Both proofs show two things:
+\begin{itemize}
+  \item \textbf{Primal progress:} $f(x)$ decreases a lot in each iteration.
+  \item \textbf{Dual bound:} a lower bound on $f_*$ that lets us show that
+    the primal progress is a nonnegligible fraction of $f(x_k) - f_*$.
+\end{itemize}
+
+\paragraph{Where did the step length come from?} Intuitively, $L$-smoothness
+says $\norm{\nabla f(x) - \nabla f(y)}_* \le L\norm{x - y}$, so the function
+is still improving in the gradient direction as long as $\eta \le 1/L$. The
+choice $\eta = 1/L$ gives the best value in the smoothness bound
+\eqref{L21:eq:smooth-upper}: the right-hand side of
+\eqref{L21:eq:smooth-upper} is minimized over $y$ at
+$y = x - \frac1L\nabla f(x)$ (in $\ell_2$), and there it gives the following
+bound.
+
+\begin{lemma}[Gradient step]\label{L21:lem:gd-step}
+If $f$ is $L$-smooth with respect to $\norm{\cdot}_2$ and
+$y = x - \frac1L \nabla f(x)$, then
+\begin{equation}\label{L21:eq:gd-step}
+  f(y) \le f(x) - \frac{1}{2L}\norm{\nabla f(x)}_2^2 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+\added{Substitute $y - x = -\frac1L\nabla f(x)$ into
+\eqref{L21:eq:smooth-upper}:
+$f(y) \le f(x) - \frac1L\norm{\nabla f(x)}_2^2
++ \frac{L}{2}\cdot\frac{1}{L^2}\norm{\nabla f(x)}_2^2
+= f(x) - \frac{1}{2L}\norm{\nabla f(x)}_2^2$.}
+\end{proof}
+
+The strongly convex case is a little easier, so we do it first.
+
+\subsubsection{Smooth and strongly convex functions}\label{L21:sec:smooth-sc}
+
+\begin{proof}[Proof of \cref{L21:clm:smooth-sc}]
+\emph{Primal progress.} By \cref{L21:lem:gd-step} with $x = x_k$,
+\[
+  f(x_{k+1}) \le f(x_k) - \frac{1}{2L}\norm{\nabla f(x_k)}_2^2 ,
+\]
+that is,
+\begin{equation}\label{L21:eq:sc-primal}
+  \bigl(f(x_k) - f_*\bigr) - \bigl(f(x_{k+1}) - f_*\bigr)
+  = f(x_k) - f(x_{k+1}) \ge \frac{1}{2L}\norm{\nabla f(x_k)}_2^2 .
+\end{equation}
+\emph{Dual bound.} By \eqref{L21:eq:sc-sandwich},
+\begin{equation}\label{L21:eq:sc-dual}
+  f(x_k) - f_* \le \frac{1}{2\mu}\norm{\nabla f(x_k)}_2^2 .
+\end{equation}
+Combining \eqref{L21:eq:sc-primal} and \eqref{L21:eq:sc-dual} gives
+\[
+  \bigl(f(x_k) - f_*\bigr) - \bigl(f(x_{k+1}) - f_*\bigr)
+  \ge \frac{\mu}{L}\bigl(f(x_k) - f_*\bigr),
+\]
+that is,
+$f(x_{k+1}) - f_* \le \bigl(1 - \frac{\mu}{L}\bigr)\bigl(f(x_k) - f_*\bigr)$.
+Iterating this $k$ times gives the claim.
+\end{proof}
+
+\subsubsection{Smooth functions without strong convexity}\label{L21:sec:smooth}
+
+\begin{proof}[Proof of \cref{L21:clm:smooth}]
+Let $\epsilon_k \coloneqq f(x_k) - f_*$.
+
+\emph{Primal progress.} Same as before: by \cref{L21:lem:gd-step},
+\begin{equation}\label{L21:eq:smooth-primal}
+  \epsilon_k - \epsilon_{k+1}
+  = \bigl(f(x_k) - f_*\bigr) - \bigl(f(x_{k+1}) - f_*\bigr)
+  \ge \frac{1}{2L}\norm{\nabla f(x_k)}_2^2 .
+\end{equation}
+\added{In particular $f(x_{k+1}) \le f(x_k)$ for every $k$, so every iterate
+lies in the sublevel set $\{x : f(x) \le f(x_0)\}$, and
+$\min_{x_* \in X_*}\norm{x_k - x_*} \le R$.}
+
+\emph{Dual bound.} By convexity (\cref{L21:ex:first-order}(a) with $x = x_k$
+and $y = x_*$) and the Cauchy--Schwarz inequality,
+\begin{equation}\label{L21:eq:smooth-dual}
+  \epsilon_k = f(x_k) - f_*
+  \le \min_{x_* \in X_*} \ip{\nabla f(x_k)}{x_k - x_*}
+  \le \norm{\nabla f(x_k)}_2 \min_{x_* \in X_*}\norm{x_k - x_*}_2
+  \le \norm{\nabla f(x_k)}_2\, R .
+\end{equation}
+Combining \eqref{L21:eq:smooth-primal} and \eqref{L21:eq:smooth-dual} gives
+\begin{equation}\label{L21:eq:smooth-recursion}
+  \epsilon_k - \epsilon_{k+1} \ge \frac{\epsilon_k^2}{2LR^2} .
+\end{equation}
+
+\emph{An intuitive convergence bound, with slightly weak constants.} Suppose
+the current error is $\delta$. As long as the error is at least $\delta/2$,
+\eqref{L21:eq:smooth-recursion} says that each step decreases the error by at
+least $\frac{\delta^2}{8LR^2}$, so it takes at most
+$\added{\frac{4LR^2}{\delta}}$ steps to get the error down to $\delta/2$. To
+get error $\epsilon$ (which, for simplicity of notation, we suppose is of the
+form $\epsilon_0/2^t$ for some $t$), we therefore need
+\[
+  \added{\#\text{steps} \le 4LR^2\Bigl(\frac{1}{\epsilon_0}
+    + \frac{1}{\epsilon_0/2} + \frac{1}{\epsilon_0/4} + \dots
+    + \frac{1}{\epsilon}\Bigr)
+  = \frac{4LR^2}{\epsilon}\Bigl(\frac{1}{2^t} + \frac{1}{2^{t-1}}
+    + \dots + 1\Bigr)
+  \le \frac{8LR^2}{\epsilon}} .
+\]
+
+\emph{A slightly slicker bound with better constants.}
+\added{If some $\epsilon_{k+1} = 0$ we are done, so assume all $\epsilon_k > 0$.}
+Dividing \eqref{L21:eq:smooth-recursion} by $\epsilon_k\epsilon_{k+1}$ and
+using $\epsilon_{k+1} \le \epsilon_k$,
+\[
+  \frac{1}{\epsilon_{k+1}} - \frac{1}{\epsilon_k}
+  = \frac{\epsilon_k - \epsilon_{k+1}}{\epsilon_k\epsilon_{k+1}}
+  \ge \frac{\epsilon_k}{2LR^2\epsilon_{k+1}}
+  \ge \frac{1}{2LR^2} .
+\]
+Since $\epsilon_0 \le \frac{LR^2}{2}$,\footnote{\added{Take $x_* \in X_*$
+closest to $x_0$. Since $\nabla f(x_*) = 0$, \eqref{L21:eq:smooth-upper} with
+$x = x_*$ and $y = x_0$ gives $\epsilon_0 \le \frac{L}{2}\norm{x_0 - x_*}^2
+\le \frac{LR^2}{2}$.}}
+summing gives
+\[
+  \frac{1}{\epsilon_k} \ge \frac{1}{\epsilon_0} + \frac{k}{2LR^2}
+  \ge \frac{k+4}{2LR^2}
+  \qquad\Longrightarrow\qquad
+  \epsilon_k \le \frac{2LR^2}{k+4} . \qedhere
+\]
+\end{proof}

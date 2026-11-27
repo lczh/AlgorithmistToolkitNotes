@@ -1,0 +1,449 @@
+\section{The Accelerated Gradient Method}\label{sec:accelerated}
+
+We now return to (offline) convex optimization. Gradient descent on an
+$L$-smooth, $\mu$-strongly convex function needs about
+$\kappa\log\frac1\epsilon$ steps, where $\kappa = L/\mu$, while the lower
+bound of \cref{L22:sec:interpreting} is $\sqrt\kappa\log\frac1\epsilon$. This
+section derives an algorithm that closes the gap. We first see heuristically
+why combining a gradient step with a subgradient step should help. We then
+derive the algorithm from a different viewpoint: every point gives a
+quadratic upper bound and a quadratic lower bound on $f$, and the algorithm
+maintains a point and a lower bound and shrinks the gap between them by a
+factor $1 - 1/\sqrt\kappa$ in each step. Throughout, we work in $\ell_2$ to
+keep things a little simpler: $\norm{\cdot} = \norm{\cdot}_2$, $L$ is the
+smoothness constant and $\mu$ the strong-convexity parameter.
+
+\subsection{Goal and motivation}\label{L23:sec:acceleration}
+
+\paragraph{Goal.} Improve the running times of gradient descent to match the
+lower bounds of \cref{L22:sec:interpreting}. To get error $\epsilon$:
+\begin{itemize}
+  \item \textbf{$L$-smooth (not strongly convex):} gradient descent needs
+    $\#\text{steps} \propto \frac{L}{\epsilon}$; we want
+    $\sqrt{\frac{L}{\epsilon}}$.
+  \item \textbf{$L$-smooth, $\mu$-strongly convex:} gradient descent needs
+    $\#\text{steps} \propto \frac{L}{\mu}\log\frac1\epsilon
+    \eqqcolon \kappa\log\frac1\epsilon$; we want
+    $\sqrt\kappa\log\frac1\epsilon$.
+\end{itemize}
+One can reduce the cases with and without strong convexity to each other, so
+it suffices to treat either one.
+\proofomitted
+
+Many people say that the accelerated algorithm is unmotivated and difficult
+to analyze, and that its analysis is basically an algebraic magic trick. We
+disagree, and to demonstrate this we give not just one but four different
+ways to motivate it. The first two are:
+\begin{itemize}
+  \item \textbf{Motivation 1:} Chebyshev iteration and conjugate gradient for
+    minimizing quadratics (\cref{L19:sec:better,L20:sec:analysis}), which
+    already achieve the $\kappa \to \sqrt\kappa$ speedup when $f$ is
+    quadratic;
+  \item \textbf{Motivation 2:} the heavy ball method.
+\end{itemize}
+We do not go further into these two. \added{The heavy ball method adds a
+``momentum'' term to gradient descent: $x_{k+1} = x_k - a\nabla f(x_k) +
+b(x_k - x_{k-1})$ for constants $a, b > 0$.} \Cref{L24:sec:motivation3}
+gives Motivation~3, and
+\cref{L24:sec:bounds,L24:sec:idea,L24:sec:combining,L24:sec:analysis} derive
+the algorithm from upper and lower bounds.
+
+\subsection{Motivation 3: combining gradient descent and subgradient descent}\label{L24:sec:motivation3}
+
+Suppose $f$ is $L$-smooth and $f(x_0) - f(x_*) \le \epsilon$. How many steps
+do we need to get the error down to $\epsilon/2$? For intuition, suppose that
+all gradients (while going from $\epsilon$ to $\epsilon/2$) have the same
+size, say $\norm{\nabla f} = K$.
+\begin{itemize}
+  \item The gradient descent analysis (\cref{L21:lem:gd-step}) showed that $f$
+    decreases by at least $\frac{\norm{\nabla f}^2}{2L} = \frac{K^2}{2L}$ in
+    each step. So we need $\frac{\epsilon L}{K^2}$ steps. Note that bigger
+    gradients mean faster convergence.
+  \item The subgradient analysis (\cref{L22:clm:subgradient}) showed that if
+    $\norm{\nabla f} \le K$, the number of steps is proportional to
+    $\frac{K^2}{\epsilon^2}$ \added{(for a fixed distance $R$ to the
+    optimum)}. Note that smaller gradients mean faster convergence.
+\end{itemize}
+So if we choose gradient descent when $K$ is large and subgradient descent
+when $K$ is small, we should hope to get
+\[
+  \#\text{steps} = O\Bigl(\min\Bigl(\frac{\epsilon L}{K^2},
+    \frac{K^2}{\epsilon^2}\Bigr)\Bigr).
+\]
+The two terms balance when $K^2 = \sqrt{\epsilon^3 L}$, so the minimum is at
+most
+\[
+  O\Bigl(\frac{\epsilon L}{\sqrt{\epsilon^3 L}}\Bigr)
+  = O\Bigl(\frac{\sqrt{\epsilon^3 L}}{\epsilon^2}\Bigr)
+  = O\Bigl(\sqrt{\frac{L}{\epsilon}}\Bigr),
+\]
+which matches our lower bound.
+
+\paragraph{Issues.}
+\begin{itemize}
+  \item The two algorithms take different step sizes, and their analyses use
+    different potential functions. And steps of one algorithm may hurt the
+    other.
+  \item What do we do if gradient descent tells us to go to $y$ and
+    subgradient descent tells us to go to $z$? \emph{Answer:} just keep track
+    of both, that is, keep two sequences of iterates, $y_k$ and $z_k$.
+  \item But where do we take the next gradient? \emph{Answer:} somewhere in
+    the middle. Fix some parameter $\tau$ and take the gradient at a convex
+    combination of $y_k$ and $z_k$.
+\end{itemize}
+
+\begin{algorithm}[Coupling gradient and subgradient steps]\label{L24:alg:coupling}
+Given $y_k$ and $z_k$, set
+\begin{align*}
+  x_{k+1} &= \tau y_k + (1 - \tau) z_k, \\
+  y_{k+1} &= [\text{gradient step from } x_{k+1}]
+           = x_{k+1} - \frac1L\nabla f(x_{k+1}), \\
+  z_{k+1} &= [\text{subgradient step from } z_k]
+           = z_k - \eta\nabla f(x_{k+1}).
+\end{align*}
+\end{algorithm}
+
+\subsection{Upper and lower bounds from a single point}\label{L24:sec:bounds}
+
+Suppose $f$ is $L$-smooth and $\mu$-strongly convex. Then each point $x$ gives
+an upper and a lower bound on $f$ (\cref{L21:ex:first-order}): for all $y \in \R^n$,
+\begin{align}
+  f(y) &\le U_x(y) \coloneqq f(x) + \ip{\nabla f(x)}{y - x}
+          + \frac{L}{2}\norm{y - x}^2, \label{L24:eq:upper}\\
+  f(y) &\ge L_x(y) \coloneqq f(x) + \ip{\nabla f(x)}{y - x}
+          + \frac{\mu}{2}\norm{y - x}^2. \label{L24:eq:lower}
+\end{align}
+We write $L_x$ (and below $L_k$) for these lower-bound functions; they should
+not be confused with the constant $L$.
+
+\paragraph{Gradient descent in this language.} Given $y_k$:
+\begin{itemize}
+  \item Use $U_{y_k}$ to find a point with a smaller value of $f$:
+    \[
+      y_{k+1} = \argmin_y U_{y_k}(y) = y_k - \frac1L\nabla f(y_k),
+      \qquad
+      f(y_{k+1}) \le U_{y_k}(y_{k+1})
+        = f(y_k) - \frac{1}{2L}\norm{\nabla f(y_k)}^2 .
+    \]
+  \item Use $L_{y_k}$ to find a lower bound on $f_*$. Let
+    \[
+      v_k = \argmin_y L_{y_k}(y) = y_k - \frac1\mu\added{\nabla f(y_k)} .
+    \]
+    Then
+    \[
+      f_* \ge \min_y L_{y_k}(y) = L_{y_k}(v_k)
+        = f(y_k) - \frac{1}{2\mu}\norm{\nabla f(y_k)}^2 .
+    \]
+  \item Together, these imply
+    $f(y_k) - f(y_{k+1}) \ge \frac1\kappa\bigl(f(y_k) - f_*\bigr)$, the rate
+    of \cref{L21:clm:smooth-sc}.
+\end{itemize}
+This step optimizes the improvement of the upper bound. We would learn more
+about the lower bound if we took a longer step, but then we might hurt $f$.
+Analogously to what we did with subgradient descent, we need to average lower
+bounds.
+
+\subsection{The idea of the accelerated gradient method}\label{L24:sec:idea}
+
+\begin{itemize}
+  \item Keep track of points $y_k$ and lower-bound functions $L_k(y)$, with
+    $f \ge L_k$.
+  \item Evaluate the gradient at some point $x_{k+1}$, and use it to get
+    $y_{k+1}$ and $L_{k+1}$.
+  \item Instead of taking the gradient at $y_k$ to optimize the improvement
+    of $f$, look for a point $x_{k+1}$ that optimizes the gap
+    $f(y_{k+1}) - \min_y L_{k+1}(y)$.
+  \item The lower bounds will be convex combinations of the $L_x$ at various
+    points $x$. Each $L_x$ is a quadratic with leading term
+    $\frac\mu2\norm{y}^2$, so we can write them in the form
+    \begin{equation}\label{L24:eq:Lk}
+      L_k(y) = \psi_k + \frac{\mu}{2}\norm{y - v_k}^2 .
+    \end{equation}
+    In this section $\psi_k$ is a number (the minimum value of $L_k$) and
+    $v_k$ a point (its minimizer).
+  \item We will take the gradient at points of the form
+    $x_{k+1} = \alpha y_k + (1-\alpha) v_k$.
+  \item We get $y_{k+1}$ by optimizing $U_{x_{k+1}}$:
+    $y_{k+1} = \argmin_y U_{x_{k+1}}(y) = x_{k+1} - \frac1L\nabla f(x_{k+1})$.
+    Note that $f(y_{k+1})$ may be worse than $f(y_k)$!
+  \item We get $L_{k+1}$ by combining $L_k$ and $L_{x_{k+1}}$:
+    $L_{k+1}(y) = \beta L_k(y) + (1-\beta) L_{x_{k+1}}(y)
+    = \psi_{k+1} + \frac\mu2\norm{y - v_{k+1}}^2$.
+  \item We need to work out how to find $\psi_{k+1}$ and $v_{k+1}$, and how
+    to choose $\alpha$ and $\beta$.
+\end{itemize}
+
+To summarize, the update is
+\begin{equation}\label{L24:eq:update}
+\begin{aligned}
+  x_{k+1} &= \alpha y_k + (1-\alpha) v_k, \\
+  y_{k+1} &= x_{k+1} - \frac1L\nabla f(x_{k+1}), \\
+  L_{k+1}(y) &= \beta L_k(y) + (1-\beta) L_{x_{k+1}}(y)
+    \eqqcolon \psi_{k+1} + \frac\mu2\norm{y - v_{k+1}}^2 .
+\end{aligned}
+\end{equation}
+
+\paragraph{Plan.}
+\begin{enumerate}
+  \item Work out the details of combining lower bounds, and use them to bound
+    $\psi_{k+1}$ (\cref{L24:sec:combining}, \cref{L24:lem:psi}).
+  \item Combine with the usual bound on the gradient step (from $x_{k+1}$) to
+    bound $f(y_{k+1}) - \psi_{k+1}$ (\cref{L24:lem:gap}).
+  \item Choose the parameters $\alpha, \beta$ to get a large improvement:
+    \[
+      f(y_{k+1}) - \psi_{k+1}
+      \le \Bigl(1 - \frac{1}{\sqrt\kappa}\Bigr)\bigl(f(y_k) - \psi_k\bigr)
+    \]
+    (\cref{L24:thm:contraction}).
+  \item Show that we can get a reasonable value for the initial gap
+    $f(y_0) - \psi_0$ (\cref{L24:sec:conclusion}).
+\end{enumerate}
+
+\begin{remark}\label{L24:rem:forced}
+Once we have decided to optimize the gap, and to maintain a point and a
+single quadratic lower bound, the rest is pretty much forced, and we just
+need to do the appropriate calculations.
+\end{remark}
+
+\subsection{Combining lower bounds}\label{L24:sec:combining}
+
+\begin{lemma}\label{L24:lem:combine}
+Suppose we have two lower bounds on $f$:
+\[
+  f(y) \ge L_A(y) = \psi_A + \frac\mu2\norm{y - v_A}^2, \qquad
+  f(y) \ge L_B(y) = \psi_B + \frac\mu2\norm{y - v_B}^2 .
+\]
+For $\beta \in [0,1]$ we get the new lower bound
+\[
+  f(y) \ge \beta L_A(y) + (1-\beta) L_B(y)
+  = \beta\Bigl(\psi_A + \frac\mu2\norm{y - v_A}^2\Bigr)
+    + (1-\beta)\Bigl(\psi_B + \frac\mu2\norm{y - v_B}^2\Bigr),
+\]
+and with a little algebra it can be written in the form
+$\psi + \frac\mu2\norm{y - v}^2$, where
+\begin{equation}\label{L24:eq:combine}
+  v = \beta v_A + (1-\beta) v_B, \qquad
+  \psi = \beta\psi_A + (1-\beta)\psi_B
+    + \frac\mu2\beta(1-\beta)\norm{v_A - v_B}^2 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+\added{It suffices to check that
+$\beta\norm{y - v_A}^2 + (1-\beta)\norm{y - v_B}^2
+= \norm{y - v}^2 + \beta(1-\beta)\norm{v_A - v_B}^2$. Write
+$a = y - v_A$ and $b = y - v_B$, so that $y - v = \beta a + (1-\beta) b$ and
+$v_A - v_B = b - a$. Expanding
+$\norm{\beta a + (1-\beta) b}^2 + \beta(1-\beta)\norm{b - a}^2$, the
+$\ip{a}{b}$ terms cancel, and what is left is
+$\beta\norm{a}^2 + (1-\beta)\norm{b}^2$.}
+\end{proof}
+
+\paragraph{In the algorithm.} We have
+$L_{k+1}(y) = \psi_{k+1} + \frac\mu2\norm{y - v_{k+1}}^2$, and, completing
+the square in \eqref{L24:eq:lower},
+\begin{equation}\label{L24:eq:Lx-square}
+  L_{x_{k+1}}(y)
+  = \Bigl(f(x_{k+1}) - \frac{1}{2\mu}\norm{\nabla f(x_{k+1})}^2\Bigr)
+    + \frac\mu2\Bigl\|y - \Bigl(x_{k+1}
+      - \frac1\mu\nabla f(x_{k+1})\Bigr)\Bigr\|^2
+  \eqqcolon \psi_{x_{k+1}} + \frac\mu2\norm{y - v_{x_{k+1}}}^2 .
+\end{equation}
+So, by \cref{L24:lem:combine}, $L_{k+1}(y) = \beta L_k(y)
++ (1-\beta)L_{x_{k+1}}(y) = \psi_{k+1} + \frac\mu2\norm{y - v_{k+1}}^2$ has
+\begin{align}
+  v_{k+1} &= \beta v_k + (1-\beta) v_{x_{k+1}}, \label{L24:eq:v-update}\\
+  \psi_{k+1} &= \beta\psi_k + (1-\beta)\psi_{x_{k+1}}
+      + \frac\mu2\beta(1-\beta)\norm{v_k - v_{x_{k+1}}}^2 \notag\\
+  &= \beta\psi_k
+     + (1-\beta)\Bigl(f(x_{k+1}) - \frac{1}{2\mu}\norm{\nabla f(x_{k+1})}^2\Bigr)
+     + \frac\mu2\beta(1-\beta)\Bigl\|v_k - \Bigl(x_{k+1}
+       - \frac1\mu\nabla f(x_{k+1})\Bigr)\Bigr\|^2 . \label{L24:eq:psi-update}
+\end{align}
+
+Putting \eqref{L24:eq:update} and \eqref{L24:eq:v-update} together, the
+algorithm only needs to track the points $y_k$ and $v_k$:
+
+\begin{algorithm}[Accelerated gradient method]\label{L24:alg:agm}
+Given $y_k$ and $v_k$, set
+\begin{align*}
+  x_{k+1} &= \alpha y_k + (1-\alpha) v_k, \\
+  y_{k+1} &= x_{k+1} - \frac1L\nabla f(x_{k+1}), \\
+  v_{k+1} &= \beta v_k
+    + (1-\beta)\Bigl(x_{k+1} - \frac1\mu\nabla f(x_{k+1})\Bigr).
+\end{align*}
+The numbers $\psi_k$ are used only in the analysis. The parameters are chosen
+in \eqref{L24:eq:params}.
+\end{algorithm}
+
+\begin{remark}\label{L24:rem:compare-motivation3}
+\added{This has the shape of \cref{L24:alg:coupling}: $y_{k+1}$ is a
+gradient step from the query point $x_{k+1}$, and $v_k$ plays the role of
+$z_k$. The step to $v_{k+1}$ starts from the average
+$\beta v_k + (1-\beta)x_{k+1}$ and moves by
+$-\frac{1-\beta}{\mu}\nabla f(x_{k+1})$. This is a long step: with $\beta$
+as in \eqref{L24:eq:params}, the step size is $\frac{1-\beta}{\mu} =
+\frac{1}{\sqrt{L\mu}} = \frac{\sqrt\kappa}{L}$, compared with $\frac1L$ for
+the gradient step.}
+\end{remark}
+
+\subsection{Analysis of the gap}\label{L24:sec:analysis}
+
+Write $g \coloneqq \nabla f(x_{k+1})$ in this section.
+
+\begin{lemma}\label{L24:lem:psi}
+\added{If $0 \le \alpha < 1$ and $0 \le \beta \le 1$, then}
+\[
+  \psi_{k+1} \ge \beta\psi_k
+    + (1-\beta)\Bigl(f(x_{k+1}) - \frac{1}{2\mu}\norm{g}^2\Bigr)
+    + \beta(1-\beta)\Bigl(\frac{\alpha}{1-\alpha}
+      \bigl(f(x_{k+1}) - f(y_k)\bigr) + \frac{1}{2\mu}\norm{g}^2\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Expanding the square,
+\begin{equation}\label{L24:eq:drop}
+  \frac\mu2\Bigl\|v_k - \Bigl(\added{x_{k+1}} - \frac1\mu g\Bigr)\Bigr\|^2
+  \ge \ip{g}{v_k - x_{k+1}} + \frac{1}{2\mu}\norm{g}^2,
+\end{equation}
+just dropping the nonnegative term $\frac\mu2\norm{v_k - x_{k+1}}^2$.
+Substituting into \eqref{L24:eq:psi-update}\added{, which is fine since
+$\beta(1-\beta) \ge 0$},
+\[
+  \psi_{k+1} \ge \beta\psi_k
+    + (1-\beta)\Bigl(f(x_{k+1}) - \frac{1}{2\mu}\norm{g}^2\Bigr)
+    + \beta(1-\beta)\Bigl(\ip{g}{v_k - x_{k+1}} + \frac{1}{2\mu}\norm{g}^2\Bigr).
+\]
+Two facts handle the inner product. First, the definition
+$x_{k+1} = \alpha y_k + (1-\alpha)v_k$ gives
+\[
+  v_k - x_{k+1} = \frac{\alpha}{1-\alpha}(x_{k+1} - y_k).
+\]
+Second, by convexity of $f$,
+\[
+  \added{\ip{\nabla f(x_{k+1})}{x_{k+1} - y_k} \ge f(x_{k+1}) - f(y_k)}
+\]
+Hence, since
+$\frac{\alpha}{1-\alpha} \ge 0$,
+\begin{align*}
+  \psi_{k+1}
+  &\ge \beta\psi_k + (1-\beta)\Bigl(f(x_{k+1}) - \frac{1}{2\mu}\norm{g}^2\Bigr)
+     + \beta(1-\beta)\Bigl(\Bigl\langle g, \frac{\alpha}{1-\alpha}
+       (x_{k+1} - y_k)\Bigr\rangle + \frac{1}{2\mu}\norm{g}^2\Bigr) \\
+  &\ge \beta\psi_k + (1-\beta)\Bigl(f(x_{k+1}) - \frac{1}{2\mu}\norm{g}^2\Bigr)
+     + \beta(1-\beta)\Bigl(\frac{\alpha}{1-\alpha}
+       \bigl(f(x_{k+1}) - f(y_k)\bigr) + \frac{1}{2\mu}\norm{g}^2\Bigr).
+     \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}\label{L24:lem:gap}
+Under the assumptions of \cref{L24:lem:psi},
+\[
+  f(y_{k+1}) - \psi_{k+1}
+  \le \beta\bigl(f(y_k) - \psi_k\bigr)
+    + \beta\Bigl(1 - \added{\frac{\alpha(1-\beta)}{1-\alpha}}\Bigr)
+      \bigl(f(x_{k+1}) - f(y_k)\bigr)
+    + \Bigl(\frac{(1-\beta)^2}{2\mu} - \frac{1}{2L}\Bigr)\norm{g}^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+The gradient step satisfies
+\[
+  f(y_{k+1}) = f\Bigl(x_{k+1} - \frac1L g\Bigr)
+  \le f(x_{k+1}) - \frac{1}{2L}\norm{g}^2 .
+\]
+Subtracting the bound of \cref{L24:lem:psi},
+\begin{align*}
+  f(y_{k+1}) - \psi_{k+1}
+  &\le \Bigl(f(x_{k+1}) - \frac{1}{2L}\norm{g}^2\Bigr)
+     - \biggl(\beta\psi_k + (1-\beta)\Bigl(f(x_{k+1})
+       - \frac{1}{2\mu}\norm{g}^2\Bigr) \\
+  &\hphantom{{}\le \Bigl(f(x_{k+1}) - \frac{1}{2L}\norm{g}^2\Bigr) - \biggl(}
+       + \beta(1-\beta)\Bigl(\frac{\alpha}{1-\alpha}
+         \bigl(f(x_{k+1}) - f(y_k)\bigr) + \frac{1}{2\mu}\norm{g}^2\Bigr)
+     \biggr) \\
+  &= \beta f(x_{k+1}) - \beta\psi_k
+     + \Bigl(\frac{(1-\beta)^2}{2\mu} - \frac{1}{2L}\Bigr)\norm{g}^2
+     - \beta(1-\beta)\frac{\alpha}{1-\alpha}\bigl(f(x_{k+1}) - f(y_k)\bigr) \\
+  &= \beta\bigl(f(y_k) - \psi_k\bigr)
+     + \beta\Bigl(1 - \frac{\alpha(1-\beta)}{1-\alpha}\Bigr)
+       \bigl(f(x_{k+1}) - f(y_k)\bigr)
+     + \Bigl(\frac{(1-\beta)^2}{2\mu} - \frac{1}{2L}\Bigr)\norm{g}^2 .
+\end{align*}
+In the first equality the coefficient of $\norm{g}^2$ is
+$-\frac{1}{2L} + \frac{1-\beta}{2\mu} - \frac{\beta(1-\beta)}{2\mu}
+= \frac{(1-\beta)^2}{2\mu} - \frac{1}{2L}$; in the second we wrote
+$\beta f(x_{k+1}) = \beta f(y_k) + \beta\bigl(f(x_{k+1}) - f(y_k)\bigr)$.
+\end{proof}
+
+\paragraph{Choosing the parameters.} Let $\kappa = L/\mu$ and set
+\begin{equation}\label{L24:eq:params}
+  \alpha = \frac{\sqrt\kappa}{1 + \sqrt\kappa}, \qquad
+  \beta = 1 - \sqrt{\frac1\kappa} .
+\end{equation}
+These are chosen so that
+\[
+  (1-\beta)^2 = \frac1\kappa \qquad\text{and}\qquad
+  \frac{\alpha(1-\beta)}{1-\alpha} = 1 .
+\]
+\added{Note that $1 - \beta = 1/\sqrt\kappa$ and
+$\alpha/(1-\alpha) = \sqrt\kappa$. With these choices the last two terms of
+\cref{L24:lem:gap} vanish: the middle coefficient is $1 - 1 = 0$, and
+$\frac{(1-\beta)^2}{2\mu} = \frac{1}{2\kappa\mu} = \frac{1}{2L}$. Since
+$\kappa \ge 1$, also $0 \le \alpha < 1$ and $0 \le \beta < 1$.} This gives
+the contraction promised in the plan.
+
+\begin{theorem}\label{L24:thm:contraction}
+With the parameters \eqref{L24:eq:params}, the accelerated gradient method
+(\cref{L24:alg:agm}) satisfies
+\[
+  f(y_{k+1}) - \psi_{k+1}
+  \le \Bigl(1 - \frac{1}{\sqrt\kappa}\Bigr)\bigl(f(y_k) - \psi_k\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+Substitute \eqref{L24:eq:params} into \cref{L24:lem:gap}. As just noted, the
+last two terms vanish, and $\beta = 1 - 1/\sqrt\kappa$.
+\end{proof}
+
+\subsubsection{Completing the argument}\label{L24:sec:conclusion}
+
+It remains to bound the initial gap (the last step of the plan) and read off
+the resulting rate.
+
+\added{
+\begin{corollary}\label{L24:cor:rate}
+Start with any $y_0$ and the lower bound $L_0 = L_{y_0}$, that is,
+$v_0 = y_0 - \frac1\mu\nabla f(y_0)$ and
+$\psi_0 = f(y_0) - \frac{1}{2\mu}\norm{\nabla f(y_0)}^2$. Then
+\[
+  f(y_k) - f_* \le \kappa\Bigl(1 - \frac{1}{\sqrt\kappa}\Bigr)^{k}
+    \bigl(f(y_0) - f_*\bigr)
+  \le \kappa\, e^{-k/\sqrt\kappa}\bigl(f(y_0) - f_*\bigr),
+\]
+so $O\bigl(\sqrt\kappa\log\frac{\kappa}{\epsilon}\bigr)$ iterations reduce
+the initial error by a factor $\epsilon$.
+\end{corollary}
+
+\begin{proof}
+Each $L_k$ is a convex combination of lower bounds $L_x$, so $L_k \le f$
+everywhere and $\psi_k = \min_y L_k(y) \le \min_y f(y) = f_*$. By
+\cref{L24:thm:contraction},
+$f(y_k) - f_* \le f(y_k) - \psi_k
+\le (1 - 1/\sqrt\kappa)^k(f(y_0) - \psi_0)$. Finally
+$f(y_0) - \psi_0 = \frac{1}{2\mu}\norm{\nabla f(y_0)}^2
+\le \frac{L}{\mu}(f(y_0) - f_*)$, since a gradient step from $y_0$ gives
+$f_* \le f(y_0) - \frac{1}{2L}\norm{\nabla f(y_0)}^2$.
+\end{proof}
+}
+
+\added{This matches the lower bound
+$\Theta\bigl(\sqrt\kappa\log\frac1\epsilon\bigr)$ of \cref{L22:sec:interpreting}, up to
+an additive $O(\sqrt\kappa\log\kappa)$ from the initial gap. So we get the
+same $\kappa \to \sqrt\kappa$ speedup that Chebyshev iteration and conjugate
+gradient gave for quadratics (\cref{L19:sec:better,L20:sec:analysis}), now for every smooth,
+strongly convex function.}

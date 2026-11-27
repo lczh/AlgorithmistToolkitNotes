@@ -1,0 +1,805 @@
+\section{Graph Cuts and Cheeger's Inequality}\label{sec:cheeger}
+
+This section connects $\lambda_2$ to cutting a graph into two pieces. We
+first ask what a ``good'' cut should be, and settle on two measures, the cut
+ratio and the conductance. Both are NP-hard to minimize, and the main result
+of the section, Cheeger's inequality, says that $\lambda_2$ approximates
+them. The easy half comes from a general recipe of approximation algorithms:
+write the problem as an integer program, drop the integrality constraint, and
+solve the resulting \emph{relaxation}. For the cut ratio the relaxation turns
+out to be exactly the Courant--Fischer formula for $\lambda_2$, which gives
+$\lambda_2 \le 2\phi(G)$. The hard half needs a way to turn a vector back
+into a cut (a \emph{rounding} method), together with a bound on how much
+rounding costs. The inequality is cleanest for the conductance and the
+normalized Laplacian, so we introduce that matrix and prove the hard half for
+it: sort the vertices by their values in a vector, cut at a random
+threshold, and bound the expected cost. Along the way we watch the
+construction run on a small example.
+
+\subsection{What is a good cut?}\label{L03:sec:cutting}
+
+\subsubsection{Two first attempts}\label{L03:sec:goodcut}
+
+We want to cut a graph into two pieces so that both pieces are pretty big,
+for example for parallel processing, for divide-and-conquer algorithms, or
+for clustering. What quantity do we want to minimize?
+
+\paragraph{Notation.} For a set $S \subseteq V$ of vertices of $G$:
+$\abs{S}$ is the number of vertices in $S$; $\bar S = V\setminus S$ is the
+complement of $S$, and $\abs{\bar S}$ the number of vertices in it; and
+$e(S) = e(\bar S)$ is the number of edges between $S$ and $\bar S$.
+
+\paragraph{Attempt 1: min-cut.} Divide the vertex set $V$ into two pieces
+$S$ and $\bar S$ so as to minimize $e(S)$. This captures the intuition that a
+good cut should not break too many edges, but by itself it fails:
+\cref{L03:fig:mincut} shows a problem. There we would like to cut across the
+two edges in the middle, between the two dense clusters, but the minimum cut
+is the single edge on the right, which cuts off one vertex.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.85,
+    vtx/.style={circle,fill,inner sep=1.2pt}]
+  \foreach \c/\cx in {L/0,R/3.6} {
+    \foreach \i in {0,...,5} {
+      \coordinate (\c\i) at ({\cx+cos(60*\i)},{sin(60*\i)});
+    }
+    \foreach \i in {0,...,5} { \foreach \j in {0,...,5} {
+      \draw[line width=0.4pt] (\c\i) -- (\c\j); } }
+    \foreach \i in {0,...,5} { \node[vtx] at (\c\i) {}; }
+  }
+  \draw[line width=0.4pt] (L1) -- (R2);
+  \draw[line width=0.4pt] (L0) -- (R3);
+  \node[vtx] (p) at (5.8,0.25) {};
+  \draw[line width=0.4pt] (R0) -- (p);
+\end{tikzpicture}
+\caption{The problem with min-cut: two copies of $K_6$ joined by two edges,
+plus one extra vertex attached by a single edge. The minimum cut separates
+the extra vertex.}
+\label{L03:fig:mincut}
+\end{figure}
+
+\paragraph{Attempt 2: approximate bisection.} Cut the vertex set into two
+sets each of size $n/2$, or maybe each of size at least, say, $n/3$. This
+takes care of the problem in \cref{L03:fig:mincut}, but it has its own
+problem, shown in \cref{L03:fig:bisection}: there we would like to cut the
+single edge between the two clusters, but the balance requirement forces us
+to cut through the dense graph on the left.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.85,
+    vtx/.style={circle,fill,inner sep=1.0pt}]
+  \foreach \i in {1,...,20} {
+    \coordinate (a\i) at ({18*\i}:1.5);
+  }
+  \foreach \i in {1,...,20} { \foreach \j in {1,...,20} {
+    \draw[line width=0.2pt] (a\i) -- (a\j); } }
+  \foreach \i in {1,...,20} { \node[vtx] at (a\i) {}; }
+  \foreach \i in {0,...,5} {
+    \coordinate (b\i) at ({4.5+cos(60*\i)},{sin(60*\i)});
+  }
+  \foreach \i in {0,...,5} { \foreach \j in {0,...,5} {
+    \draw[line width=0.4pt] (b\i) -- (b\j); } }
+  \foreach \i in {0,...,5} { \node[vtx] at (b\i) {}; }
+  \draw[line width=0.4pt] (a20) -- (b3);
+\end{tikzpicture}
+\caption{The problem with approximate bisection: a complete graph on $20$
+vertices joined by a single edge to a complete graph on $6$ vertices. Any cut
+with both sides of size at least $n/3$ must cut through the large clique.}
+\label{L03:fig:bisection}
+\end{figure}
+
+\subsubsection{The cut ratio and the conductance}\label{L03:sec:better}
+
+The following criteria balance the two attempts: they reward cutting few
+edges, but penalize cuts with a small side.
+
+\begin{definition}\label{L03:def:cutratio}
+The \emph{cut ratio} of a cut $(S, \bar S)$ is
+\[
+  \phi(S) = \frac{e(S)}{\min(\abs{S}, \abs{\bar S})} .
+\]
+The cut of minimum ratio is the cut that minimizes $\phi(S)$. The
+\emph{isoperimetric number} of $G$ is the value of this cut:
+\[
+  \phi(G) = \min_{\added{\emptyset \ne S \subsetneq V}} \phi(S) .
+\]
+\end{definition}
+
+\added{($S$ must be nonempty and not all of $V$ for $\phi(S)$ to be
+defined.)}
+\added{For example, in \cref{L03:fig:mincut} cutting off the extra vertex has
+ratio $1/1 = 1$, while cutting between the two clusters has ratio
+$2/6 = 1/3$. In \cref{L03:fig:bisection} cutting the single edge has ratio
+$1/6$, while any cut through the large clique cuts many edges.}
+
+Alternatively, we could weight the vertices by their degrees. For a set $S$,
+let
+\[
+  d(S) = \sum_{v\in S} d(v)
+\]
+be the total degree of the vertices in $S$. (Sometimes $d(S)$, or
+$d(S)/d(V)$, is written $\vol(S)$.)
+
+\begin{definition}\label{L03:def:conductance}
+For a subset $S \subseteq V$, the \emph{conductance} of the corresponding
+cut is
+\[
+  \Phi(S) = \frac{e(S)}{\min(d(S), d(\bar S))} ,
+\]
+and the conductance of the graph is
+$\Phi(G) = \min_{\added{\emptyset \ne S \subsetneq V}} \Phi(S)$.
+\end{definition}
+
+Note that the literature is not very consistent about these names
+(conductance versus isoperimetric number, and whether the ``volume'' of a set
+is its number of vertices or its total degree). It is NP-hard to compute
+the isoperimetric number $\phi(G)$ or the conductance $\Phi(G)$ exactly. The
+rest of this section shows that $\lambda_2$ approximates them; this is
+Cheeger's inequality (\cref{L04:thm:cheeger,L04:thm:cheegerN}).
+
+\subsection{Replacing minima by products}\label{L04:sec:products}
+
+Sometimes the minima in the denominators of $\phi(S)$ and $\Phi(S)$ are
+replaced by products. Up to normalization, this changes the value by at most
+a factor of $2$.
+
+\begin{lemma}\label{L04:lem:products}
+For every $S \subseteq V$,
+\begin{align}
+  \frac{n}{2}\,\min\bigl(\abs{S}, \abs{\bar S}\bigr)
+  &\le \abs{S}\cdot\abs{\bar S}
+  \le n\,\min\bigl(\abs{S}, \abs{\bar S}\bigr),
+  \label{L04:eq:prod-size}\\
+  \frac{d(V)}{2}\,\min\bigl(d(S), d(\bar S)\bigr)
+  &\le d(S)\, d(\bar S)
+  \le d(V)\,\min\bigl(d(S), d(\bar S)\bigr).
+  \label{L04:eq:prod-degree}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+\added{By symmetry we may assume $\abs{S} \le \abs{\bar S}$, so that the
+minimum is $\abs{S}$. Since $\abs{S} + \abs{\bar S} = n$, the larger part
+satisfies $n/2 \le \abs{\bar S} \le n$; multiplying by $\abs{S}$ gives
+\eqref{L04:eq:prod-size}. The same argument with $d(S) + d(\bar S) = d(V)$
+gives \eqref{L04:eq:prod-degree}.}
+\end{proof}
+
+Dividing $e(S)$ by the three quantities in \eqref{L04:eq:prod-size}, and
+by those in \eqref{L04:eq:prod-degree}, shows that
+\begin{equation}\label{L04:eq:factor2}
+  \phi(S) \le \frac{n\, e(S)}{\abs{S}\cdot\abs{\bar S}} \le 2\phi(S),
+  \qquad
+  \Phi(S) \le \frac{d(V)\, e(S)}{d(S)\, d(\bar S)} \le 2\Phi(S).
+\end{equation}
+
+The product has a nice interpretation. Write $[A]$ for the indicator of a
+statement $A$ (so $[A] = 1$ if $A$ is true and $[A] = 0$ otherwise). Then
+\begin{align}
+  \abs{S}\cdot\abs{\bar S}
+  &= \Bigl(\sum_{i\in V} [i \in S]\Bigr)
+     \Bigl(\sum_{j\in V} [j \in \bar S]\Bigr)
+   = \sum_{i,j\in V} [i \in S,\ j \in \bar S] \notag\\
+  &= \sum_{i<j} [i, j \text{ on different sides of the cut}]
+   = e_{K_n}(S), \label{L04:eq:prod-Kn}
+\end{align}
+the number of edges cut by $S$ in the complete graph $K_n$ on the same
+vertex set.
+
+\subsection{An interlude on relaxations}\label{L04:sec:relax}
+
+The following setup is common in approximation algorithms
+(\cref{L04:fig:relax}).
+\begin{itemize}
+  \item We want to solve an NP-hard problem of the form: minimize $f(x)$
+  subject to the constraint $x \in C$. Let $p$ be the minimizer.
+  \item Instead, we minimize $f(x)$ subject to a weaker constraint
+  $x \in C'$, where $C' \supseteq C$. This gives a lower minimum, attained
+  at a point $q$: $f(q) \le f(p)$.
+  \item We show how to ``round'' $q$ to a feasible point $q' \in C$.
+  \item To show that this gives an approximation, we prove that
+  $f(q') \le \gamma f(q)$ for some $\gamma \ge 1$ (here $\gamma$ is an approximation factor; from \cref{L05:sec:l2} on, $\gamma$ denotes the spectral gap).
+\end{itemize}
+This implies
+\[
+  f(q') \le \gamma f(q) \le \gamma f(p),
+\]
+so the rounded point is a $\gamma$-approximation to the true minimum.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  \begin{scope}[rotate=-15]
+    \draw[fill=gray!15] (-2.2,-1.4) rectangle (2.2,1.4);
+    \node at (-1.75,1.0) {$C'$};
+    \begin{scope}[shift={(0.2,0.1)},rotate=35]
+      \draw[fill=gray!55] (0,0) ellipse (1.4 and 0.75);
+      \node at (0.25,0.1) {$C$};
+      \coordinate (p) at ({1.4*cos(236)},{0.75*sin(236)});
+      \coordinate (qq) at ({1.4*cos(305)},{0.75*sin(305)});
+    \end{scope}
+    \coordinate (q) at (2.2,-1.4);
+  \end{scope}
+  \draw[dashed] (q) -- (qq);
+  \fill (p) circle (1.6pt) node[below left] {$p$};
+  \fill (q) circle (1.6pt) node[right] {$q$};
+  \draw[fill=white] (qq) circle (1.6pt) node[right=2pt] {$q'$};
+  \draw[-{Latex},thick] (3.6,1.3) -- (3.6,-1.3)
+    node[midway,right,align=left] {smaller\\$f(x)$};
+\end{tikzpicture}
+\caption{Relaxation and rounding. Lower points have smaller values of $f$.
+The true minimizer over $C$ is $p$; the minimizer $q$ over the larger set
+$C'$ has $f(q) \le f(p)$; rounding moves $q$ to a feasible point
+$q' \in C$.}
+\label{L04:fig:relax}
+\end{figure}
+
+\subsection{An integer program for the cut ratio}\label{L04:sec:ip}
+
+Think of a cut as a vector $x \in \{-1,1\}^n$:
+\[
+  x_i = \begin{cases} 1 & \text{if } i \in S,\\ -1 & \text{if } i \in \bar S.
+  \end{cases}
+\]
+An edge $(i,j)$ contributes $(x_i - x_j)^2 = 4$ if it is cut and $0$ if it is
+not, so
+\[
+  e(S) = \frac14 \sum_{(i,j)\in E} (x_i - x_j)^2 .
+\]
+The same count in the complete graph, together with \eqref{L04:eq:prod-Kn},
+gives
+\[
+  \abs{S}\cdot\abs{\bar S} = \added{e_{K_n}(S)}
+  = \frac14 \sum_{i<j} (x_i - x_j)^2 .
+\]
+Therefore
+\begin{equation}\label{L04:eq:ip}
+  \min_{x\in\{-1,1\}^n}
+  \frac{\sum_{(i,j)\in E} (x_i - x_j)^2}{\sum_{i<j} (x_i - x_j)^2}
+  = \min_{S} \frac{e(S)}{\abs{S}\cdot\abs{\bar S}},
+\end{equation}
+where \added{on the left $x$ ranges over the nonconstant vectors, which
+correspond to the cuts $\emptyset \ne S \subsetneq V$ on the right (a
+constant $x$ gives $0/0$)}. By \eqref{L04:eq:factor2}, the value of this
+integer program lies between $\phi(G)/n$ and $2\phi(G)/n$. So solving it
+would let us approximate $\phi(G)$ within a factor of $2$.
+
+But it is NP-hard to do so. However, if we remove the constraint
+$x \in \{-1,1\}^n$, we can solve the program. Dropping the constraint is
+actually the same as requiring only $x \in [-1,1]^n$, since we can scale $x$
+down without changing the value of the fraction.
+
+\subsection{Solving the relaxed program}\label{L04:sec:relaxed}
+
+The relaxed program is
+\[
+  \min_{\substack{x\in\R^n\\ x \ne c\1}}
+  \frac{\sum_{(i,j)\in E} (x_i - x_j)^2}{\sum_{i<j} (x_i - x_j)^2},
+\]
+where we exclude the constant vectors $x = c\1$ so that the denominator is
+nonzero. The value of the fraction depends only on the differences
+$x_i - x_j$, so adding a multiple of $\1$ to $x$ does not change it. Hence we
+may suppose without loss of generality that $\sum_i x_i = 0$, that is,
+$x \perp \1$. For such $x$,
+\begin{equation}\label{L04:eq:Kn}
+  \sum_{i<j} (x_i - x_j)^2 = n \sum_i x_i^2 .
+\end{equation}
+This is the Laplacian of the complete graph: the left side is
+$x^\top L_{K_n} x$, and by \cref{L02:prop:complete} every vector orthogonal to $\1$ is
+an eigenvector of $L_{K_n}$ with eigenvalue $n$, so
+$x^\top L_{K_n} x = n\, x^\top x$. So, by the Courant--Fischer formula for the
+Laplacian (\cref{L03:cor:rayleigh}),
+\begin{equation}\label{L04:eq:relaxed}
+  \min_{\substack{x\in\R^n\\ x \ne c\1}}
+  \frac{\sum_{(i,j)\in E} (x_i - x_j)^2}{\sum_{i<j} (x_i - x_j)^2}
+  = \min_{\substack{x\in\R^n\\ x\perp\1,\ x \ne \0}}
+  \frac{\sum_{(i,j)\in E} (x_i - x_j)^2}{n \sum_i x_i^2}
+  = \frac{\lambda_2}{n} .
+\end{equation}
+
+\subsection{The easy half: \texorpdfstring{$\lambda_2 \le 2\phi(G)$}{lambda2 <= 2 phi(G)}}\label{L04:sec:easy}
+
+\begin{theorem}\label{L04:thm:easy}
+For every graph $G$, $\lambda_2 \le 2\phi(G)$.
+\end{theorem}
+
+\begin{proof}
+We chain together \cref{L04:lem:products}, the integer program
+\eqref{L04:eq:ip}, the relaxation, and \eqref{L04:eq:relaxed}:
+\begin{align*}
+  \phi(G) &= \min_{S} \frac{e(S)}{\min(\abs{S}, \abs{\bar S})}
+  \ \ge\ \frac n2 \min_{S} \frac{e(S)}{\abs{S}\cdot\abs{\bar S}}
+  \ =\ \frac n2 \min_{x\in\{-1,1\}^n}
+     \frac{\sum_{(i,j)\in E} (x_i - x_j)^2}{\sum_{i<j} (x_i - x_j)^2}\\
+  &\ge \frac n2 \min_{\substack{x\in\R^n\\ x\ne c\1}}
+     \frac{\sum_{(i,j)\in E} (x_i - x_j)^2}{\sum_{i<j} (x_i - x_j)^2}
+  \ =\ \frac n2 \min_{\substack{x\in\added{\R^n}\\ x\perp\1}}
+     \frac{\sum_{(i,j)\in E} (x_i - x_j)^2}{n \sum_i x_i^2}
+  \ =\ \frac{\lambda_2}{2} .
+\end{align*}
+The first inequality is the left half of \eqref{L04:eq:prod-size}. The
+second holds because the relaxed program minimizes over a larger set: every
+nonconstant $x \in \{-1,1\}^n$ is a nonconstant vector of $\R^n$.
+\end{proof}
+
+\subsection{Cheeger's inequality}\label{L04:sec:cheeger}
+
+The bound $\phi(G) \ge \lambda_2/2$ shows how to construct a relaxation. For
+the other direction we need two more things:
+\begin{itemize}
+  \item a \emph{rounding method}, that is, a way of getting a cut from
+  $\lambda_2$ and its eigenvector $v_2$;
+  \item a bound on how much rounding increases the quantity we are trying to
+  minimize.
+\end{itemize}
+The bound on the performance of the rounding will come from showing that it
+gives a cut whose ratio $\phi$ satisfies $\phi^2/(2d_{\max}) \le \lambda_2$.
+Since $\phi(G)$ is at most the ratio of any cut, this gives the left half
+of the following theorem.
+
+\begin{theorem}[Cheeger's inequality]\label{L04:thm:cheeger}
+For every graph $G$ with maximum degree $d_{\max}$,
+\begin{equation}\label{L04:eq:cheeger}
+  \frac{\phi(G)^2}{2 d_{\max}} \le \lambda_2 \le 2\phi(G) .
+\end{equation}
+\end{theorem}
+
+The right half is \cref{L04:thm:easy}. For the left half we switch to the
+normalized Laplacian, where the inequality is cleaner; see
+\cref{L04:sec:normalized} and \cref{L04:rem:unnormalized}.
+
+\begin{remark}[Both halves are tight]\label{L04:rem:tight}
+Neither half of \eqref{L04:eq:cheeger} can be improved by more than a
+constant factor. The path $P_n$ and the complete
+binary tree on $n$ nodes both have isoperimetric number $\Theta(1/n)$: in
+each, cutting a single edge in the middle splits the graph into two pieces
+of nearly equal size.\added{ Conversely, every cut of a connected graph
+cuts at least one edge and has a side with at most $n/2$ vertices, so
+$\phi(G) \ge 2/n$.} By \cref{L02:thm:path,L03:ex:path}, the path has
+$\lambda_2 = \Theta(1/n^2)$, so for the path the left half is tight up to a
+constant ($d_{\max} = 2$). For the binary tree, $\lambda_2 \le 2/(n-1)$
+(\cref{L03:ex:tree}), and this bound is correct up to a constant factor, so for
+the tree the right half is tight
+up to a constant.
+\end{remark}
+
+\subsection{The normalized Laplacian}\label{L04:sec:normalized}
+
+Cheeger's inequality is actually a little cleaner for the conductance,
+\[
+  \Phi(S) = \frac{e(S)}{\min\bigl(d(S), d(\bar S)\bigr)} ,
+\]
+which weights each vertex by its degree. The analogous matrix is the
+normalized Laplacian. \added{From now on in this section, $G$ has no
+isolated vertices, so that $D$ is invertible.}
+
+\begin{definition}\label{L04:def:normalized}
+The \emph{normalized Laplacian} of $G$ is
+\[
+  N = D^{-1/2} L D^{-1/2} .
+\]
+\end{definition}
+
+Think of the change of variables $x = D^{1/2} y$. Then
+\begin{equation}\label{L04:eq:change}
+  \frac{x^\top N x}{x^\top x}
+  = \frac{x^\top D^{-1/2} L D^{-1/2} x}{(D^{1/2} y)^\top (D^{1/2} y)}
+  = \frac{y^\top L y}{y^\top D y} .
+\end{equation}
+In the denominator, the entries of $y$ are weighted by the degrees of the
+vertices, which is what the conductance needs.
+
+\subsection{Cheeger's inequality for the normalized Laplacian}
+\label{L04:sec:cheegerN}
+
+Let $0 = \nu_1 \le \nu_2 \le \dots \le \nu_n$ be the eigenvalues of $N$.
+(We save $\mu_i$ for the eigenvalues of the walk matrix in \cref{L05:sec:normalized}.) Write $\mathbf d = D\1$ for the vector of degrees,
+and $\mathbf d^{1/2} = D^{1/2}\1$ for the vector of their square roots. The
+vector corresponding to $\nu_1 = 0$ is $\mathbf d^{1/2}$, since
+$N \mathbf d^{1/2} = D^{-1/2} L \1 = \0$. Under the change of variables
+$x = D^{1/2} y$, the condition $x \perp \mathbf d^{1/2}$ becomes
+$y^\top D^{1/2} D^{1/2} \1 = y^\top \mathbf d = 0$. So by Courant--Fischer
+(\cref{L03:thm:cf}) and \eqref{L04:eq:change},
+\begin{equation}\label{L04:eq:nu2}
+  \nu_2 = \min_{x\perp \mathbf d^{1/2}} \frac{x^\top N x}{x^\top x}
+        = \min_{y\perp \mathbf d} \frac{y^\top L y}{y^\top D y} ,
+\end{equation}
+both minima over nonzero vectors.
+
+\begin{theorem}[Cheeger's inequality for $N$]\label{L04:thm:cheegerN}
+For every graph $G$ without isolated vertices,
+\[
+  \frac{\Phi(G)^2}{2} \le \nu_2 \le 2\Phi(G) .
+\]
+\end{theorem}
+
+The proof that $\nu_2 \le 2\Phi(G)$ is analogous to the proof of
+\cref{L04:thm:easy}: use the test vector $y = \chi_S - \alpha\1$ with
+\[
+  \alpha = \frac{\mathbf d^\top \chi_S}{\mathbf d^\top \1}
+         = \frac{d(S)}{d(V)} ,
+\]
+chosen so that $y \perp \mathbf d$.
+
+\begin{proof}[Proof of the upper bound]
+\added{Fix a cut $S$ and let $y = \chi_S - \alpha\1$ as above; $y \ne \0$
+since $S$ is a nonempty proper subset. Since $L\1 = \0$, the numerator of
+\eqref{L04:eq:nu2} is $y^\top L y = \chi_S^\top L \chi_S = e(S)$. Using
+$1 - \alpha = d(\bar S)/d(V)$, the denominator is
+\[
+  y^\top D y = \sum_{v\in V} d(v)\bigl(\chi_S(v) - \alpha\bigr)^2
+  = d(S)(1-\alpha)^2 + d(\bar S)\,\alpha^2
+  = \frac{d(S)\, d(\bar S)}{d(V)} .
+\]
+So by \eqref{L04:eq:nu2} and \eqref{L04:eq:factor2},
+\[
+  \nu_2 \le \frac{d(V)\, e(S)}{d(S)\, d(\bar S)} \le 2\Phi(S) ,
+\]
+and minimizing over $S$ gives $\nu_2 \le 2\Phi(G)$.}
+\end{proof}
+
+The lower bound $\Phi(G)^2/2 \le \nu_2$ is the hard direction. Its proof
+occupies \cref{L04:sec:proof}.
+
+\begin{remark}[Normalized versus unnormalized]\label{L04:rem:unnormalized}
+\Cref{L04:thm:cheegerN} implies the unnormalized version,
+\cref{L04:thm:cheeger}. \added{For $d$-regular graphs this is immediate.
+Then $D = dI$, so $N = L/d$, $\nu_2 = \lambda_2/d$ and
+$\Phi(S) = \phi(S)/d$, and the two theorems say the same thing. For a
+general graph, comparing the Rayleigh quotients in \eqref{L04:eq:nu2} and in
+the Courant--Fischer formula for $\lambda_2$ gives
+$d_{\min}\nu_2 \le \lambda_2 \le d_{\max}\nu_2$. To see this, shift the
+optimal vector of one problem by a multiple of $\1$ to make it feasible for
+the other, as in \cref{L04:clm:shift}. Comparing denominators gives
+$\phi(S)/d_{\max} \le \Phi(S) \le \phi(S)/d_{\min}$. With
+\cref{L04:thm:cheegerN} these give \eqref{L04:eq:cheeger} only up to a
+factor $d_{\max}/d_{\min}$; for instance
+$\lambda_2 \ge d_{\min}\nu_2 \ge d_{\min}\Phi(G)^2/2
+\ge (d_{\min}/d_{\max})\cdot\phi(G)^2/(2d_{\max})$. The left half of
+\eqref{L04:eq:cheeger} exactly as stated comes from the same proof as the
+normalized one, with every vertex weight $d(v)$ replaced by $1$. That is,
+replace $D$ by $I$, so that $y \perp \1$, and the two claims below read
+$\E[\min(\abs{S_i}, \abs{\bar S_i})] = z^\top z$ and
+$\E[e(S_i)] \le \sqrt{2 d_{\max}\rho}\, z^\top z$. The factor $d_{\max}$
+comes in through $\sum_u d(u) z(u)^2 \le d_{\max} z^\top z$ in the proof of
+the second claim.}
+\end{remark}
+
+\subsection{Proof of the hard direction}\label{L04:sec:proof}
+
+\subsubsection{How to get a cut from \texorpdfstring{$v_2$ and
+$\nu_2$}{v2 and nu2}}\label{L04:sec:sweep}
+
+In this subsection $v_2$ denotes an eigenvector of $N$ (not of $L$) for the
+eigenvalue $\nu_2$. Let $y \in \R^n$ be any vector with $y \perp \mathbf d$.
+We use $y$ to get a map $V \to \R$, sending vertex $u$ to $y(u)$, and
+cutting $\R$ at a point gives a partition of $V$. Formally:
+\begin{itemize}
+  \item order the vertices so that $y_1 \le y_2 \le \dots \le y_n$;
+  \item let $S = \{1, \dots, k\}$ for some $k$;
+  \item use this $S$ for the cut.
+\end{itemize}
+
+\begin{theorem}\label{L04:thm:sweep}
+Let $y \perp \mathbf d$, \added{$y \ne \0$}, and number the vertices so that
+$y_1 \le y_2 \mathrel{\added{\le}} \dots \le y_n$. Then there is some $i$
+\added{with $1 \le i \le n-1$} for which
+\[
+  \Phi^2(\{1,\dots,i\}) \le \frac{2\, y^\top L y}{y^\top D y},
+  \qquad\text{equivalently}\qquad
+  \Phi(\{1,\dots,i\}) \le \sqrt{\frac{2\, y^\top L y}{y^\top D y}} .
+\]
+\end{theorem}
+
+This implies the lower bound of Cheeger's inequality for $N$: let
+$y = D^{-1/2} v_2$. Then $y \perp \mathbf d$ (because
+$v_2 \perp \mathbf d^{1/2}$), and by \eqref{L04:eq:change} the ratio
+$y^\top L y / y^\top D y$ equals $v_2^\top N v_2 / v_2^\top v_2 = \nu_2$. So
+$\Phi(G) \le \Phi(\{1, \dots, i\}) \le \sqrt{2\nu_2}$, that is,
+$\Phi(G)^2/2 \le \nu_2$.
+
+But the theorem gives even more:
+\begin{itemize}
+  \item it actually gives us the cut, not just a bound on $\Phi(G)$;
+  \item it works even if we do not exactly have $v_2$ and $\nu_2$: any
+  $y \perp \mathbf d$ with a small ratio $y^\top L y / y^\top D y$ yields a
+  cut of small conductance.
+\end{itemize}
+
+\subsubsection{Preprocessing}\label{L04:sec:preprocessing}
+
+Suppose $y^\top \mathbf d = 0$, $y \ne \0$, and let
+\[
+  \rho = \frac{y^\top L y}{y^\top D y} .
+\]
+We will find a cut with $\Phi \le \sqrt{2\rho}$. Reorder the coordinates so
+that $y_1 \le \dots \le y_n$, and let $j$ be the smallest value such that
+\[
+  \sum_{i=1}^{j} d_i \ge \frac{d(V)}{2} .
+\]
+Define a new vector $z$ by
+\[
+  z = y - y_j \1 .
+\]
+Now $z_j = 0$, (approximately) half of the total degree is to the left of
+$0$, and (approximately) half is to the right.
+
+\begin{claim}\label{L04:clm:shift}
+$\displaystyle \frac{z^\top L z}{z^\top D z} \le \rho$.
+\end{claim}
+
+\begin{proof}
+Since $L\1 = \0$, the numerators agree: $z^\top L z = y^\top L y$. For the
+denominators, $y^\top D\1 = y^\top \mathbf d = 0$, so for every
+$\alpha \in \R$
+\[
+  (y + \alpha\1)^\top D (y + \alpha\1)
+  = y^\top D y + 2\alpha\, y^\top \mathbf d + \alpha^2\, \1^\top D \1
+  = y^\top D y + \alpha^2 d(V) ,
+\]
+which is minimized when $\alpha = 0$. Taking $\alpha = -y_j$ gives
+$z^\top D z \ge y^\top D y$, and hence
+$z^\top L z / z^\top D z \le y^\top L y / y^\top D y = \rho$.
+\end{proof}
+
+\subsubsection{How should we choose our cut?}\label{L04:sec:rounding}
+
+We will choose a set $S_i = \{1, \dots, i\}$, but for what $i$? The idea is
+\emph{randomized rounding}:
+\begin{itemize}
+  \item choose $i$ randomly from some distribution;
+  \item show that
+  \begin{equation}\label{L04:eq:goal}
+    \E\bigl[e(S_i)\bigr] \le \sqrt{2\rho}\;
+    \E\bigl[\min\bigl(d(S_i), d(\bar S_i)\bigr)\bigr] .
+  \end{equation}
+\end{itemize}
+
+Why is this enough? \eqref{L04:eq:goal} says that
+$\E\bigl[e(S_i) - \sqrt{2\rho}\,\min(d(S_i), d(\bar S_i))\bigr] \le 0$, so
+for at least one value of $i$ that occurs with positive probability,
+$e(S_i) - \sqrt{2\rho}\, \min(d(S_i), d(\bar S_i)) \le 0$, that is,
+$\Phi(S_i) \le \sqrt{2\rho}$. \added{For the distribution below, $S_i = V$,
+where $\Phi$ is undefined, has probability zero, and $S_i$ always contains
+vertex $1$. So this $S_i$ is a cut, with $1 \le i \le n-1$.}
+
+Here is the distribution. Let
+\[
+  w(u) = \sgn\bigl(z(u)\bigr)\cdot z(u)^2 ,
+\]
+and then scale $z$ by a positive constant so that $w(n) - w(1) = 1$. (Since
+$z(1) \le z_j = 0 \le z(n)$, this means $z(1)^2 + z(n)^2 = 1$. Scaling $z$
+changes neither the order of the vertices nor the ratio in
+\cref{L04:clm:shift}.) Choose $t$ uniformly from
+$[\added{w(1)}, w(n)]$, and choose $i$ so that
+\[
+  S_i = \{u \mid w(u) \le t\} .
+\]
+Since $w$ is nondecreasing along our numbering of the vertices, this set
+is a prefix $\{1, \dots, i\}$: we place the vertices on the real line at the
+points $w(u)$ and cut the line at the random point $t$. Then
+\eqref{L04:eq:goal} follows from the next two claims.
+
+\begin{claim}\label{L04:clm:one}
+$\E\bigl[\min\bigl(d(S_i), d(\bar S_i)\bigr)\bigr] = z^\top D z$.
+\end{claim}
+
+\begin{claim}\label{L04:clm:two}
+$\E\bigl[e(S_i)\bigr] \le \sqrt{2\rho}\; z^\top D z$.
+\end{claim}
+
+We prove both claims in \cref{L05:sec:claims}, after an example; this
+completes the proof of \cref{L04:thm:sweep} and hence of Cheeger's
+inequality for $N$.
+
+\begin{remark}
+The uniform choice of $t$ is only needed to make the analysis work. In
+practice one simply sweeps over all $n-1$
+prefix cuts $\{1, \dots, i\}$ and returns the best one, which is at least as
+good as the random one.
+\end{remark}
+
+\subsubsection{An example}\label{L05:sec:example}
+
+Before the proofs, here is the construction on the twelve-vertex graph of
+\cref{L05:fig:example}. Each vertex is labeled with its value of
+$y = D^{-1/2}x$, where $x$ is a unit eigenvector of $N$ for $\nu_2$. The
+vertices are numbered in increasing order of $y$, as in
+\cref{L05:tab:example}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.85,
+    vtx/.style={circle,fill=black,inner sep=1.6pt},
+    lab/.style={draw,fill=white,inner sep=1.5pt,outer sep=3pt,font=\scriptsize}]
+  \coordinate (A) at (3.13,-2.48);
+  \coordinate (B) at (4.97,-1.98);
+  \coordinate (C) at (6.84,-2.48);
+  \coordinate (D) at (8.19,-3.83);
+  \coordinate (E) at (8.69,-5.68);
+  \coordinate (F) at (8.19,-7.55);
+  \coordinate (G) at (6.84,-8.90);
+  \coordinate (H) at (4.97,-9.40);
+  \coordinate (I) at (3.13,-8.90);
+  \coordinate (J) at (1.78,-7.55);
+  \coordinate (K) at (1.28,-5.68);
+  \coordinate (L) at (1.78,-3.83);
+  \foreach \u/\v in {A/B,B/C,A/C,A/E,B/E,C/E,C/D,D/E,D/G,L/E,L/K,L/J,L/I,
+      L/H,K/J,K/I,K/H,K/G,J/F,J/I,J/H,I/H}
+    \draw (\u) -- (\v);
+  \foreach \p in {A,B,C,D,E,F,G,H,I,J,K,L}
+    \node[vtx] at (\p) {};
+  \node[lab,above left]  at (A) {$-0.2071$};
+  \node[lab,above]       at (B) {$-0.2071$};
+  \node[lab,above right] at (C) {$-0.1957$};
+  \node[lab,right]       at (D) {$-0.1315$};
+  \node[lab,below right] at (E) {$-0.1464$};
+  \node[lab,right]       at (F) {$0.1731$};
+  \node[lab,below right] at (G) {$-0.0066$};
+  \node[lab,below]       at (H) {$0.1447$};
+  \node[lab,below left]  at (I) {$0.1447$};
+  \node[lab,left]        at (J) {$0.1530$};
+  \node[lab,left]        at (K) {$0.1199$};
+  \node[lab,above left]  at (L) {$0.0941$};
+\end{tikzpicture}
+\caption{The example graph, with each vertex labeled by its
+value of $y = D^{-1/2}x$, where $x$ is the eigenvector of $N$ for $\nu_2$.
+It has $22$ edges and $d(V) = 44$.}
+\label{L05:fig:example}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}rrcr@{}}
+\toprule
+vertex $i$ & $y_i$ & $d_i$ & $w(i)$ \\
+\midrule
+1 & $-0.2071$ & 3 & $-0.9356$ \\
+2 & $-0.2071$ & 3 & $-0.9356$ \\
+3 & $-0.1957$ & 4 & $-0.8663$ \\
+4 & $-0.1464$ & 5 & $-0.5967$ \\
+5 & $-0.1315$ & 3 & $-0.5248$ \\
+6 & $-0.0066$ & 2 & $-0.1045$ \\
+7 & $0.0941$ & 5 & $0$ \\
+8 & $0.1199$ & 5 & $\added{0.0069}$ \\
+9 & $0.1447$ & 4 & $0.0264$ \\
+10 & $0.1447$ & 4 & $0.0264$ \\
+11 & $0.1530$ & 5 & $0.0358$ \\
+12 & $0.1731$ & 1 & $0.0644$ \\
+\bottomrule
+\end{tabular}
+\caption{The vector $y$ of \cref{L05:fig:example} in sorted order, the
+degrees, and the rescaled vector $w$ (with $j = 7$).}
+\label{L05:tab:example}
+\end{table}
+
+Here $j = 7$, the vertex with $y_7 = 0.0941$. \added{The running sums of
+the degrees are $3$, $6$, $10$, $15$, $18$, $20$, $25$, \dots, and the seventh
+is the first to reach $d(V)/2 = 22$.} Then $z = y - 0.0941\cdot\1$, and after
+squaring with signs and rescaling we get the vector $w$ in the last column of
+\cref{L05:tab:example}; the distance from the leftmost to the rightmost point
+is $0.0644 - (-0.9356) = 1$. \Cref{L05:fig:numberline} places the vertices on
+the line at their values of $w$. A threshold $t$ is drawn uniformly from
+$[w(1), w(n)] = [-0.9356, 0.0644]$, and $S_i$ is everything to the left of
+it.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=10cm,y=1cm]
+  \draw[->] (-1.02,0) -- (0.22,0);
+  \foreach \x/\l in {-1/{-1},-0.8/{-.8},-0.6/{-.6},-0.4/{-.4},-0.2/{-.2},
+      0/{0},0.2/{.2}}
+    \draw (\x,0.06) -- (\x,-0.06) node[below,font=\scriptsize] {$\l$};
+  \foreach \x in {-0.9356,-0.8663,-0.5967,-0.5248,-0.1045,0,0.0069,0.0264,
+      0.0358,0.0644}
+    \fill (\x,0.25) circle (1.3pt);
+  \node[above,font=\scriptsize] at (-0.9356,0.3) {$-.9356\,(\times 2)$};
+  \node[above,font=\scriptsize] at (-0.8663,0.75) {$-.8663$};
+  \node[above,font=\scriptsize] at (-0.5967,0.3) {$-.5967$};
+  \node[above,font=\scriptsize] at (-0.5248,0.75) {$-.5248$};
+  \node[above,font=\scriptsize] at (-0.1045,0.3) {$-.1045$};
+  \draw[decorate,decoration={brace,amplitude=3pt}]
+    (-0.003,0.4) -- (0.067,0.4)
+    node[midway,above=3pt,font=\scriptsize,align=center]
+      {$0,\ .0069,\ .0264\,(\times 2),$\\$.0358,\ .0644$};
+  \draw[very thick] (-0.36,-0.5) -- (-0.36,1.4) node[above,font=\small] {$t$};
+  \draw[|<->|] (-0.5248,-0.95) -- (-0.1045,-0.95)
+    node[midway,below,font=\scriptsize] {$-0.1045-(-0.5248) = 0.4203$};
+  \draw[|<->|] (-0.9356,-1.75) -- (0.0644,-1.75)
+    node[midway,below,font=\scriptsize] {$0.0644-(-0.9356) = 1$};
+\end{tikzpicture}
+\caption{The vertices of \cref{L05:fig:example} placed at their values of
+$w$, and one threshold $t$. The cut $S_i$ consists of the vertices left of
+$t$. The edge between the vertices at $-0.5248$ and $-0.1045$ is cut exactly
+when $t$ lands between them, which happens with probability $0.4203$.}
+\label{L05:fig:numberline}
+\end{figure}
+
+\added{For the threshold drawn in \cref{L05:fig:numberline}, $S_i$ is the
+first five vertices: $e(S_i) = 2$ and $d(S_i) = 18 < d(\bar S_i) = 26$, so
+$\Phi(S_i) = 1/9$. The best of the eleven prefix cuts is $\{1,\dots,6\}$,
+with $e = 2$ and $d = 20$, so $\Phi = 0.1$. This happens to be $\Phi(G)$.
+For this graph $\nu_2 \approx 0.116$, so \cref{L04:thm:cheegerN} reads
+$0.005 \le 0.116 \le 0.2$ here.}
+
+\subsubsection{Proof of the two claims}\label{L05:sec:claims}
+
+\begin{proof}[Proof of \cref{L04:clm:one}]
+First, if $t < 0$ then $d(S_i)$ is the smaller of $d(S_i)$ and
+$d(\bar S_i)$, and if $t \ge 0$ then $d(\bar S_i)$ is the smaller one.
+\added{If $t < 0$, every $u \in S_i$ has $w(u) \le t < 0$, so $z(u) < 0$,
+that is, $y_u < y_j$, and so $u \le j-1$. By the choice of $j$, this gives
+$d(S_i) \le \sum_{\ell=1}^{j-1} d_\ell < d(V)/2$. If $t \ge 0$, every
+$u \in \bar S_i$ has $z(u) > 0$, so $u \ge j+1$, and
+$d(\bar S_i) \le d(V) - \sum_{\ell=1}^{j} d_\ell \le d(V)/2$.}
+
+So vertex $u$ lies on the smaller side exactly when $t$ lies between $w(u)$
+and $0$: for $t < 0$ this means $w(u) \le t < 0$, and for $t \ge 0$ it
+means $0 \le t < w(u)$. \added{This interval lies inside $[w(1), w(n)]$,
+since $w(1) \le 0 \le w(n)$.} Since $t$ is uniform on an interval of
+length $1$, the probability of this event is $\abs{w(u)} = z(u)^2$.
+Therefore
+\[
+  \E\Bigl[\min\bigl(d(S_i), d(\bar S_i)\bigr)\Bigr]
+  = \sum_{u} \Pr[u \text{ is on the smaller side}]\cdot d(u)
+  = \sum_{u} z(u)^2 d(u) = z^\top D z. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of \cref{L04:clm:two}]
+An edge $(u,v)$ is cut exactly when $t$ lies between $w(u)$ and $w(v)$, so
+the probability that it is cut equals its length
+\[
+  \abs{w(u) - w(v)} =
+  \begin{cases}
+    \abs{z(u)^2 - z(v)^2} & \text{if } \sgn z(u) = \sgn z(v),\\
+    z(u)^2 + z(v)^2 & \text{if } \sgn z(u) \ne \sgn z(v),
+  \end{cases}
+\]
+and in both cases
+\begin{equation}\label{L05:eq:edgeprob}
+  \abs{w(u) - w(v)} \le \abs{z(u) - z(v)}\cdot\bigl(\abs{z(u)} + \abs{z(v)}\bigr).
+\end{equation}
+\added{If the signs agree, $\abs{z(u)^2 - z(v)^2} =
+\abs{z(u)-z(v)}\,\abs{z(u)+z(v)}$ and $\abs{z(u)+z(v)} = \abs{z(u)}+\abs{z(v)}$.
+If they differ, $\abs{z(u)-z(v)} = \abs{z(u)}+\abs{z(v)}$ and
+$z(u)^2+z(v)^2 \le (\abs{z(u)}+\abs{z(v)})^2$.} Summing over the edges and
+applying the Cauchy--Schwarz inequality,
+\begin{align*}
+  \E\bigl[e(S_i)\bigr]
+  &= \sum_{(u,v)\in E} \abs{w(u) - w(v)}
+   \le \sum_{(u,v)\in E} \abs{z(u) - z(v)}\cdot\bigl(\abs{z(u)} + \abs{z(v)}\bigr)\\
+  &\le \sqrt{\sum_{(u,v)\in E} \bigl(z(u) - z(v)\bigr)^2}\;
+       \sqrt{\sum_{(u,v)\in E} \bigl(\abs{z(u)} + \abs{z(v)}\bigr)^2}\\
+  &\le \sqrt{\rho\,(z^\top D z)}\;\sqrt{\sum_{u\in V} 2 z(u)^2 d(u)}
+   = \sqrt{2\rho}\; z^\top D z .
+\end{align*}
+In the last line, the first factor uses
+$\sum_{(u,v)\in E}(z(u)-z(v))^2 = z^\top L z \le \rho\, z^\top D z$, which is
+\cref{L04:clm:shift}. \added{The second uses $(\abs{a}+\abs{b})^2 \le 2a^2 + 2b^2$, and the fact
+that each vertex $u$ lies on $d(u)$ edges, so summing $2z(u)^2 + 2z(v)^2$
+over the edges gives $\sum_u 2z(u)^2 d(u)$.}
+\end{proof}
+
+\paragraph{Why the claims are enough.} \added{By the two claims,
+\[
+  \E\Bigl[e(S_i) - \sqrt{2\rho}\,\min\bigl(d(S_i), d(\bar S_i)\bigr)\Bigr]
+  \le \sqrt{2\rho}\, z^\top D z - \sqrt{2\rho}\, z^\top D z = 0,
+\]
+so some value of $t$ makes the quantity inside the expectation at most $0$.
+We may take $t < w(n)$, since $t = w(n)$ has probability zero. Then $S_i$
+contains vertex $1$ but not vertex $n$, so it is a nonempty proper subset.
+Since $G$ has no isolated vertices, $\min(d(S_i), d(\bar S_i)) > 0$, and
+dividing gives $\Phi(S_i) \le \sqrt{2\rho}$. This proves
+\cref{L04:thm:sweep}, and with it the lower bound of
+\cref{L04:thm:cheegerN}.}
+
+\begin{remark}
+As noted in \cref{L04:sec:sweep}, the proof does more than bound $\nu_2$: it is an
+algorithm. Sort the vertices by $y$ and try the $n-1$ prefix cuts
+$\{1,\dots,i\}$; one of them has conductance at most $\sqrt{2\rho}$. And it
+works for any $y \perp \mathbf{d}$, so an approximate eigenvector with a small
+Rayleigh quotient is just as good.
+\end{remark}

@@ -1,0 +1,31 @@
+% Chapter 11, "Effective resistance examples": a graph drawn with each edge's
+% line width proportional to its effective resistance.
+% Computed by figures/gen/L11-reff-examples.py, which builds the graph,
+% computes R(e) = b_e^T L^\dagger b_e exactly for all 2,837 edges (every edge is
+% drawn; the long arc is split into 40 short segments), and writes
+% figures/data/L11-reff-examples-{edges,vertices}.dat.
+% Line width = 2.2pt * R(e): point meta is R(e), mapped from [0, 1] to
+% [0, 1000] by pgfplots, so \pgfplotspointmetatransformed/1000 = R(e).
+\begin{tikzpicture}
+  \begin{axis}[
+      hide axis, clip=false, scale only axis,
+      x=1cm, y=1cm,
+      xmin=0, xmax=15.6, ymin=0, ymax=11.3,
+      point meta min=0, point meta max=1,
+    ]
+    \addplot[
+      black, line cap=round,
+      point meta=\thisrow{r},
+      quiver={u=\thisrow{u}, v=\thisrow{v},
+        every arrow/.append style={
+          line width=2.2pt*\pgfplotspointmetatransformed/1000}},
+    ] table[x=x, y=y] {figures/data/L11-reff-examples-edges.dat};
+    \addplot[
+      scatter, only marks, mark=*, point meta=\thisrow{s},
+      scatter/use mapped color={draw=black, fill=white},
+      mark options={line width=0.3pt},
+      visualization depends on={\thisrow{s} \as \vtxradius},
+      scatter/@pre marker code/.append style={/tikz/mark size=\vtxradius pt},
+    ] table[x=x, y=y] {figures/data/L11-reff-examples-vertices.dat};
+  \end{axis}
+\end{tikzpicture}

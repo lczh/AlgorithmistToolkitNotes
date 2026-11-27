@@ -1,0 +1,36 @@
+% Figure L01:fig:spielman: shield-shaped geometric mesh (after Dan Spielman),
+% drawn with its own coordinates and with the Laplacian eigenvectors (v2, v3).
+% Data: figures/data/L01-fig-spielman-{edges,verts}.dat, computed by
+% figures/gen/L01-fig-spielman.py (415 vertices, 1195 edges; the spectral
+% drawing has no edge crossings, checked by the script).
+\begin{tikzpicture}
+  \pgfplotsset{
+    l01mesh/.style={
+      scale only axis,
+      tick label style={font=\tiny},
+      title style={font=\scriptsize, yshift=-1.2ex},
+      scaled ticks=false,
+      tick label style={/pgf/number format/fixed},
+    },
+  }
+  \begin{axis}[l01mesh, name=geo,
+      width=0.33\linewidth, height=0.396\linewidth,
+      xmin=50, xmax=300, ymin=0, ymax=300,
+      xtick={50,100,...,300}, ytick={0,50,...,300},
+      title={Handmade coordinates to illustrate graph}]
+    \addplot[gray, line width=0.25pt, unbounded coords=jump]
+      table[x=gx, y=gy] {figures/data/L01-fig-spielman-edges.dat};
+    \addplot[only marks, mark=*, mark size=0.45pt]
+      table[x=gx, y=gy] {figures/data/L01-fig-spielman-verts.dat};
+  \end{axis}
+  \begin{axis}[l01mesh, at={(geo.outer east)}, anchor=outer west, xshift=0.02\linewidth,
+      width=0.396\linewidth, height=0.396\linewidth,
+      xmin=-0.1, xmax=0.1, ymin=-0.1, ymax=0.1,
+      xtick={-0.1,-0.05,...,0.1}, ytick={-0.1,-0.05,...,0.1},
+      title={$x$ coordinates $= v_2$, $y$ coordinates $= v_3$}]
+    \addplot[gray, line width=0.25pt, unbounded coords=jump]
+      table[x=sx, y=sy] {figures/data/L01-fig-spielman-edges.dat};
+    \addplot[only marks, mark=*, mark size=0.45pt]
+      table[x=sx, y=sy] {figures/data/L01-fig-spielman-verts.dat};
+  \end{axis}
+\end{tikzpicture}

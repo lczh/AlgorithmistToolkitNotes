@@ -1,0 +1,329 @@
+\section{Expanders}\label{sec:expanders}
+
+An \emph{expander} is a sparse graph that nevertheless has no small cuts.
+Expanders turn up \emph{everywhere}: in routing, lower bounds,
+derandomization, counterexamples to many conjectures, and PCPs, and more
+recently in algorithms for sparsest cut, graph connectivity, and more. This
+section defines expander families, through $\lambda_2$ and through cuts, and
+asks how large $\lambda_2$ can be. It then proves the expander mixing lemma,
+which says that in an expander the number of edges between any two sets of
+vertices is close to what one would expect in a random graph of the same
+density, and uses it to show that small sets of vertices have many
+neighbors. We assume throughout that all graphs are $d$-regular.
+
+\subsection{Definitions}\label{L08:sec:expanders}\label{L08:sec:expdef}
+
+Being an expander is an asymptotic property, so we really need to study a
+family of $d$-regular graphs $(G_n)_n$ as $n$ goes to infinity, and you
+should think of $d$ as a constant.
+
+\begin{definition}\label{L08:def:expander}
+A family $(G_n)_n$ of $d$-regular graphs is an \emph{expander family} if
+$\lambda_2(G_n) \ge c$ for some constant $c > 0$ and for all $n$.
+\end{definition}
+
+\paragraph{Expanders and cuts.} We know from Cheeger's inequality
+(\cref{L04:thm:cheeger}) that $\frac{\lambda_2}{2} \le \phi(G)$. So for an expander
+family $\phi(G_n) \ge \frac{c}{2}$. This means that any set $S$ of at most
+$\frac n2$ vertices has at least $\bigl(\frac c2\bigr)\abs{S}$ edges leaving
+it, so there are no small cuts. We also know that
+$\frac{\Theta(1)\,\phi^2}{d} \le \lambda_2$ (Cheeger's inequality gives the
+constant $\frac12$), so \added{$\phi(G) \le \Theta(1)\sqrt{d\lambda_2}$. In
+particular a lower bound $\phi(G_n) \ge c'$ gives
+$\lambda_2(G_n) \ge \Theta(1)\,c'^2/d$, which is again a constant, since
+$d$ is.} So we could alternatively define:
+
+\begin{definition}\label{L08:def:expander-cut}
+A family $(G_n)_n$ of $d$-regular graphs is an \emph{expander family} if
+$\phi(G_n) \ge c'$ for some constant $c' > 0$ and all $n$.
+\end{definition}
+
+\subsection{Do expanders exist?}\label{L08:sec:exist}
+
+A natural question is for what parameters expanders exist, if any.
+
+\begin{claim}\label{L08:clm:alon-boppana}
+For any $d$-regular $G$,
+\[
+  \lambda_2 \le d - 2\sqrt{d-1} + o_n(1) .
+\]
+\end{claim}
+
+\proofomitted[we will instead show the bound without the $2$, in
+\cref{L08:clm:weak} below] Note that $\lambda_2 \le d$ is easy.
+\added{Actually $\lambda_2 \le \frac{nd}{n-1} = d + \frac{d}{n-1}$, since
+$\lambda_2$ is at most the average of $\lambda_2, \dots, \lambda_n$, and these
+sum to $\tr L = nd$. The extra $\frac{d}{n-1}$ is needed: the complete graph $K_n$ has
+$d = n - 1$ and $\lambda_2 = n = d + 1$.} There actually exist families of
+graphs, called \emph{Ramanujan graphs}, meeting this bound, and a random regular
+graph is an expander.
+
+\begin{claim}\label{L08:clm:weak}
+For any $d$-regular $G$ with diameter at least $4$,
+\[
+  \lambda_2 \le d - \sqrt d .
+\]
+\end{claim}
+
+\begin{proof}
+Let $a, b$ be vertices with $\dist(a,b) \ge 4$. Create a test vector $x$
+with
+\begin{itemize}
+  \item $x(a) = 1$, and $x(b) = -1$;
+  \item $x(u) = 1/\sqrt d$ for every neighbor $u$ of $a$, and
+    $x(u) = -1/\sqrt d$ for every neighbor $u$ of $b$;
+  \item $x(u) = 0$ for every other vertex $u$.
+\end{itemize}
+(See \cref{L08:fig:testvector}.) Then $x \perp \1$ \added{(the entries sum to
+$1 + d\cdot\frac{1}{\sqrt d} - 1 - d\cdot\frac{1}{\sqrt d} = 0$)}, so by
+Courant--Fischer
+\begin{align*}
+  \lambda_2 \le \frac{x^\top L_G x}{x^\top x}
+  &= \sum_{(i,j)\in E}\frac{(x_i - x_j)^2}{x^\top x}
+  \le \frac{2\Bigl(d\bigl(1 - \frac{1}{\sqrt d}\bigr)^2
+          + d(d-1)\bigl(\frac{1}{\sqrt d}\bigr)^2\Bigr)}
+         {2\Bigl(1 + d\cdot\bigl(\frac{1}{\sqrt d}\bigr)^2\Bigr)} \\
+  &= \frac{2\bigl((d + 1 - 2\sqrt d) + (d - 1)\bigr)}{4}
+  = \frac{4(d - \sqrt d)}{4} = d - \sqrt d .
+\end{align*}
+\added{For the numerator: the $d$ edges at $a$ each contribute
+$(1 - 1/\sqrt d)^2$. Each neighbor of $a$ has $d - 1$ further edges, going
+to another neighbor of $a$ (contributing $0$) or to a vertex at distance $2$
+from $a$. Since $\dist(a,b) \ge 4$, such a vertex is neither $b$ nor a
+neighbor of $b$, so it has value $0$ and the edge contributes
+$(1/\sqrt d)^2$. So at most $d(d-1)$ edges contribute $1/d$ each. The same
+holds around $b$. No edge joins the two neighborhoods, since that would make
+$\dist(a,b) \le 3$, and all other edges contribute $0$. The denominator is
+$x^\top x = 2(1 + d\cdot\frac1d) = 4$.}
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+    big/.style={circle,draw,fill=gray!30,minimum size=0.6cm,inner sep=0pt},
+    nb/.style={circle,draw,fill=gray!30,inner sep=1.8pt},
+    ot/.style={circle,draw,fill=white,inner sep=1.8pt},
+    lab/.style={font=\scriptsize}]
+  \node[big] (a) at (0,0) {$a$};
+  \node[big] (b) at (8,0) {$b$};
+  \node[lab,above=1pt] at (a.north) {$1$};
+  \node[lab,above=1pt] at (b.north) {$-1$};
+  \foreach \i/\y in {1/1,2/0,3/-1} {
+    \node[nb] (na\i) at (1.6,\y) {};
+    \node[nb] (nb\i) at (6.4,\y) {};
+    \draw (a) -- (na\i);
+    \draw (b) -- (nb\i);
+  }
+  \foreach \i in {1,2} {
+    \node[lab,above left=-1pt] at (na\i) {$\frac{1}{\sqrt d}$};
+    \node[lab,above right=-1pt] at (nb\i) {$-\frac{1}{\sqrt d}$};
+  }
+  \node[lab,below left=-1pt] at (na3) {$\frac{1}{\sqrt d}$};
+  \node[lab,below right=-1pt] at (nb3) {$-\frac{1}{\sqrt d}$};
+  \foreach \i/\y in {1/1.4,2/0.7,3/0,4/-0.7,5/-1.4} {
+    \node[ot] (oa\i) at (3.0,\y) {};
+    \node[ot] (ob\i) at (5.0,\y) {};
+  }
+  \foreach \u/\v in {na1/oa1,na1/oa2,na2/oa3,na2/oa2,na3/oa4,na3/oa5,
+      nb1/ob1,nb1/ob2,nb2/ob3,nb2/ob4,nb3/ob4,nb3/ob5,
+      oa1/ob2,oa3/ob1,oa4/ob5,oa5/ob3,oa2/ob4}
+    \draw (\u) -- (\v);
+  \node[lab] at (4,-2.1) {all other vertices: $0$};
+\end{tikzpicture}
+\caption{The test vector in the proof of \cref{L08:clm:weak}, drawn
+schematically for $d = 3$: value $1$ at $a$, $1/\sqrt d$ on its neighbors,
+$-1$ at $b$, $-1/\sqrt d$ on its neighbors, and $0$ elsewhere (white).}
+\label{L08:fig:testvector}
+\end{figure}
+
+\subsection{Expanders and randomness: the expander mixing lemma}
+\label{L09:sec:eml}
+
+Expanders are all over the study of randomness; here we study one
+interesting property.
+
+\paragraph{Adjacency eigenvalues.} For a $d$-regular graph $G$ with
+adjacency matrix $A$, write the eigenvalues of $A$ as
+$d = \alpha_1 \ge \alpha_2 \ge \dots \ge \alpha_n$, so that
+$\alpha_i = d - \lambda_i$, and let
+\[
+  \bar\alpha \coloneqq \max(\abs{\alpha_2}, \abs{\alpha_n})
+\]
+be the second-largest absolute value of an eigenvalue of the adjacency
+matrix.\footnote{\added{Since $\alpha_2 = d - \lambda_2$, we have
+$\bar\alpha = d - \lambda_2$ when $\abs{\alpha_n} \le \alpha_2$; in general
+$\bar\alpha \ge d - \lambda_2$.}} \added{Since $A$ is symmetric and
+$A\1 = d\1$, the matrix $A$ maps the subspace $\1^\perp$ to itself, and its
+eigenvalues there are $\alpha_2, \dots, \alpha_n$. So
+$\norm{Aw} \le \bar\alpha\norm{w}$ for every $w \perp \1$.}
+
+\paragraph{Comparison with a random graph.} Suppose we make a graph by
+including each possible edge independently with probability $d/n$, so that
+degrees are about $d$. Then the expected number of edges between any two sets
+$S$ and $T$ is about $d\abs{S}\abs{T}/n$. The expander mixing lemma says that
+in a graph with small $\bar\alpha$ the actual number is close to this, for
+\emph{every} pair of sets. Here $e(S,T) = \chi_S^\top A\chi_T$ counts the
+ordered pairs $(u,v) \in S \times T$ that are edges, so an edge with both
+ends in $S \cap T$ is counted twice.
+
+\begin{theorem}[Expander mixing lemma]\label{L09:thm:eml}
+Let $G$ be $d$-regular. For all $S, T \subseteq V$,
+\begin{equation}\label{L09:eq:eml}
+  \abs*{e(S,T) - \frac{d\abs{S}\abs{T}}{n}}
+  \le \frac{\bar\alpha}{n}\sqrt{\abs{S}\abs{\bar S}\abs{T}\abs{\bar T}}
+  \le \bar\alpha\sqrt{\min(\abs{S},\abs{\bar S})\cdot
+                      \min(\abs{T},\abs{\bar T})} .
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Let
+\[
+  v = \chi_S - \frac{\abs{S}}{n}\1, \qquad
+  w = \chi_T - \frac{\abs{T}}{n}\1,
+\]
+so that $v, w \perp \1$. Their squared lengths are
+\[
+  \norm{v}^2 = \abs{S} - \Bigl(\frac{\abs{S}}{n}\Bigr)^2\1^\top\1
+  = \frac1n\abs{S}\bigl(n - \abs{S}\bigr) = \frac1n\abs{S}\abs{\bar S},
+  \qquad
+  \norm{w}^2 = \frac1n\abs{T}\abs{\bar T}.
+\]
+Because $G$ is $d$-regular, $A\1 = d\1$ and $\1^\top A = d\1^\top$, so
+$v^\top A\1 = d\,v^\top\1 = 0$ and $\1^\top Aw = d\,\1^\top w = 0$.
+Expanding,
+\begin{align*}
+  e(S,T) = \chi_S^\top A\chi_T
+  &= \Bigl(v + \frac{\abs{S}}{n}\1\Bigr)^\top
+     A\Bigl(w + \frac{\abs{T}}{n}\1\Bigr) \\
+  &= v^\top Aw + \frac{\abs{S}}{n}\1^\top Aw + \frac{\abs{T}}{n}v^\top A\1
+     + \frac{\abs{S}}{n}\frac{\abs{T}}{n}\,d\,\1^\top\1
+   = v^\top Aw + \frac{d\abs{S}\abs{T}}{n},
+\end{align*}
+since the two middle terms vanish and $\1^\top\1 = n$. Therefore
+\[
+  e(S,T) - \frac{d\abs{S}\abs{T}}{n} = v^\top Aw,
+\]
+and \added{by the Cauchy--Schwarz inequality and
+$\norm{Aw} \le \bar\alpha\norm{w}$ (as $w \perp \1$),
+\[
+  \abs{v^\top Aw} \le \norm{v}\,\norm{Aw} \le \bar\alpha\,\norm{v}\,\norm{w}
+  = \frac{\bar\alpha}{n}\sqrt{\abs{S}\abs{\bar S}\abs{T}\abs{\bar T}} .
+\]}%
+This is the first inequality in \eqref{L09:eq:eml}. \added{For the second,
+$\abs{S}\abs{\bar S} \le n\min(\abs{S},\abs{\bar S})$ since
+$\max(\abs{S},\abs{\bar S}) \le n$, and similarly for $T$.}
+\end{proof}
+
+One can read \cref{L09:thm:eml} in two ways: as saying that expanders are
+like random graphs, or as saying that expanders are like rescalings of the
+complete graph. \Cref{L10:ex:expander} makes the second view precise.
+
+\paragraph{Some properties we already know.} Random walks on expanders mix
+in a logarithmic number of steps (\cref{L06:thm:linf}); expanders have
+logarithmic diameter (\cref{L08:clm:first}); and expanders have constant
+isoperimetric number (\cref{L08:sec:expdef}).
+
+\subsection{Vertex expansion}\label{L09:sec:vertex}
+
+For a set of vertices $X$, let $N(X)$ be its neighbor set, the set of
+vertices adjacent to at least one vertex of $X$.
+
+\begin{claim}\label{L09:clm:vertex-expansion}
+Let $G$ be $d$-regular. For every nonempty $X \subseteq V$,
+\begin{equation}\label{L09:eq:vertex-expansion}
+  \abs{N(X)} \ge \frac{d^2\abs{X}}{\bar\alpha^2
+     + (d^2 - \bar\alpha^2)\abs{X}/n} .
+\end{equation}
+\end{claim}
+
+\begin{proof}
+The proof plugs two sets into the expander mixing lemma and does the
+algebra. The first set is $X$. The second set is
+$Y = V \setminus (N(X) \cup X)$, so that $e(X,Y) = 0$.
+\added{With this $Y$, the computation below gives
+\eqref{L09:eq:vertex-expansion} with $\abs{N(X) \cup X}$ on the left. To get
+$\abs{N(X)}$ itself, take instead $Y = V \setminus N(X)$. This set also has
+$e(X,Y) = 0$, since every neighbor of a vertex of $X$ lies in $N(X)$.
+
+Now \eqref{L09:eq:eml} with $e(X,Y) = 0$ gives
+\[
+  \frac{d\abs{X}\abs{Y}}{n}
+  \le \frac{\bar\alpha}{n}\sqrt{\abs{X}(n - \abs{X})\abs{Y}(n - \abs{Y})} ,
+  \quad\text{so}\quad
+  d^2\abs{X}\abs{Y} \le \bar\alpha^2 (n - \abs{X})(n - \abs{Y}) .
+\]
+Write $s = n - \abs{Y} = \abs{N(X)}$. Then
+$d^2\abs{X}(n - s) \le \bar\alpha^2(n - \abs{X})s$, that is,
+\[
+  d^2\abs{X}\,n \le s\bigl(\bar\alpha^2(n - \abs{X}) + d^2\abs{X}\bigr)
+  = s\,n\bigl(\bar\alpha^2 + (d^2 - \bar\alpha^2)\abs{X}/n\bigr),
+\]
+which is \eqref{L09:eq:vertex-expansion}.}
+\end{proof}
+
+If $\abs{X}/n$ is small and $\bar\alpha = 2\sqrt{d-1}$ (a Ramanujan graph),
+the right side of \eqref{L09:eq:vertex-expansion} is about
+\added{$\frac{d^2}{4(d-1)}\abs{X}$, which exceeds} $\frac d4\abs{X}$, so
+$\abs{N(X)} \ge \frac d4\abs{X}$. Since $\abs{N(X)} \le d\abs{X}$ for every
+$X$, this is quite strong.
+
+Setting $X$ to be a single vertex gives another way to see that the
+second-largest eigenvalue cannot be much smaller than $\sqrt d$. Then
+$\abs{N(X)} = d$, and \eqref{L09:eq:vertex-expansion} becomes
+\added{$\bar\alpha^2 + (d^2 - \bar\alpha^2)/n \ge d$, that is,
+$\bar\alpha^2 \ge \frac{d(n-d)}{n-1}$, so
+$\bar\alpha \ge \sqrt d - o_n(1)$.}\footnote{\added{This bounds
+$\bar\alpha = \max(\abs{\alpha_2},\abs{\alpha_n})$. It gives
+$\lambda_2 = d - \alpha_2 \le d - \sqrt d + o_n(1)$ when
+$\alpha_2 = \bar\alpha$, but not in general.} Compare the bound
+$\lambda_2 \le d - \sqrt d$ for graphs of diameter at least~$4$ in
+\cref{L08:clm:weak}.}
+
+\subsection{Other notions of expansion}\label{L09:sec:other}
+
+Several related definitions come up in the literature.
+\begin{itemize}
+  \item If $\abs{N(S)} \ge \beta\abs{S}$ whenever $\abs{S} \le n/2$, one says
+    that the \emph{vertex expansion} of $G$ is at least
+    $\beta$.
+  \item Sometimes one only cares about the expansion of smaller sets (for
+    example, sets of size at most $0.01n$).
+\end{itemize}
+
+\begin{definition}[$(\alpha,\beta)$-expander]\label{L09:def:alpha-beta}
+$G$ is an \emph{$(\alpha,\beta)$-expander} if all sets $S$ of size at most
+$\alpha n$ have $\abs{N(S)} \ge \beta\abs{S}$.
+\end{definition}
+
+In this subsection $\alpha$ and $\beta$ are the two parameters of this
+definition, not adjacency eigenvalues. The definition only makes sense if
+$\alpha\beta < 1$ \added{(roughly because $\abs{N(S)} \le n$)}.
+\begin{itemize}
+  \item We showed above that Ramanujan graphs are
+    $(\alpha, \frac d4)$-expanders for some constant $\alpha$
+    \added{(for instance, $\alpha \le 4/(d-2)^2$ suffices in
+    \eqref{L09:eq:vertex-expansion} with $\bar\alpha^2 = 4(d-1)$)}.
+  \item Some applications need expansion greater than $d/2$, but with a
+    smaller (constant) $\alpha$. Such graphs exist, but one cannot prove
+    expansion better than $d/2$ with spectral techniques. Random graphs work,
+    and in 2002 Capalbo, Reingold, Vadhan, and
+    Wigderson~\cite{capalbo2002randomness} gave an explicit
+    construction with expansion $d - o(1)$.
+  \item Many of the applications of expanders use \emph{bipartite
+    expanders}, which are easier to show exist (this was a homework
+    problem).
+\end{itemize}
+
+\begin{definition}[Bipartite expander]\label{L09:def:bipartite}
+A $d$-regular bipartite graph is an \emph{$(\alpha,\beta)$-expander} if
+every set $S$ on the left side with $\abs{S} \le \alpha n$ has
+$\abs{N(S)} \ge \beta\abs{S}$.
+\end{definition}
+
+\begin{fact}\label{L09:fact:random-bipartite}
+Whenever $\alpha\beta < 1$, there exists some $d$ such that almost all
+$d$-regular graphs on $n$ nodes ($n$ sufficiently large) are
+$(\alpha,\beta)$-expanders.
+\end{fact}
+\proofomitted

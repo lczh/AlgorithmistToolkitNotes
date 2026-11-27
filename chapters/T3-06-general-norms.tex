@@ -1,0 +1,204 @@
+\section{Descent in General Norms}\label{sec:general-norms}
+
+Gradient descent, as defined in \cref{L21:alg:gd}, is tied to the $\ell_2$
+norm. This section generalizes it to an arbitrary norm, which changes the
+direction of the step, and checks that the analyses of \cref{L21:sec:analysis}
+go through when the gradient is measured in the dual norm.
+
+\subsection{Steepest descent in an arbitrary norm}\label{L22:sec:general-norms}
+
+\paragraph{Goal.} Minimize a convex function $f : \R^n \to \R$. Start at some
+$x_0$ and repeat $x_{k+1} = x_k + \delta_k$, where $\delta_k$ is some step
+that decreases $f$.
+
+\paragraph{Standard gradient descent.}
+\begin{itemize}
+  \item The gradient $\nabla f(x)$ is the linear term when we approximate $f$
+    locally around $x$:
+    \[
+      f(y) = f(x) + \ip{\nabla f(x)}{y - x} + \added{o(\norm{y - x})}.
+    \]
+  \item Look in a ball $B = \{y : \norm{y - x} \le r\}$ around $x$, with $r$
+    small enough that the linear approximation is pretty good.
+  \item Find the point of $B$ that minimizes the linear approximation:
+    \begin{equation}\label{L22:eq:steepest}
+      \argmin_{y \,:\, \norm{x - y} \le r}\ f(x) + \ip{\nabla f(x)}{y - x} .
+    \end{equation}
+  \item In $\ell_2$, this ends up being in the direction of
+    $\added{-\nabla f(x)}$.
+\end{itemize}
+
+\paragraph{Gradient descent for general norms.}
+\begin{itemize}
+  \item Same thing, different norm: step in the direction of the minimizer in
+    \eqref{L22:eq:steepest}, where now $\norm{\cdot}$ is an arbitrary norm.
+  \item Note that the step is no longer necessarily in the direction of
+    $-\nabla f$.
+  \item The \emph{dual norm} of $\norm{\cdot}$ is
+    \begin{equation}\label{L22:eq:dual-norm}
+      \norm{z}_* = \max_{\norm{y} \le 1} \ip{z}{y} .
+    \end{equation}
+  \item The Lipschitz constant of the gradient is the smallest $L$ such that
+    \[
+      \norm{\nabla f(x) - \nabla f(y)}_* \le L\norm{x - y} \qquad
+      \forall x, y .
+    \]
+  \item The update is
+    \begin{equation}\label{L22:eq:general-gd}
+      x_{k+1} = \argmin_y\ f(x_k) + \ip{\nabla f(x_k)}{y - x_k}
+        + \frac{L}{2}\norm{y - \added{x_k}}^2 .
+    \end{equation}
+\end{itemize}
+
+\Cref{L22:fig:balls} compares the steps for the $\ell_2$ norm,
+\[
+  x_{k+1} = \argmin_{x \,:\, \norm{x - x_k}_2 < r}\
+    f(x_k) + \ip{\nabla f(x_k)}{x - x_k},
+\]
+and for the $\ell_\infty$ norm, where the constraint is
+$\norm{x - x_k}_\infty < r$. \added{With $\ell_2$ balls each step moves
+perpendicular to the level set. With $\ell_\infty$ balls (boxes) each step
+moves to a corner of the box: each coordinate changes by $\pm r$, following
+the sign of that coordinate of $-\nabla f(x_k)$ (when it is nonzero).}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.15,
+  pt/.style={circle,fill=black,inner sep=1.1pt},
+  gdstep/.style={-{Stealth[length=2mm]},thick}]
+  \begin{scope}
+    \begin{scope}
+      \clip (-0.6,-1.0) rectangle (3.4,1.7);
+      \foreach \c in {0.1,0.4,0.9,1.6,2.5,3.6,4.9}
+        \draw[gray] (0,0) ellipse [x radius={2*sqrt(\c)}, y radius={sqrt(\c)}];
+      \foreach \p in {(2.2,1.0),(1.911,0.474),(1.485,0.051)}
+        \fill[gray,opacity=0.18] \p circle [radius=0.6];
+    \end{scope}
+    \draw (-0.6,-1.0) rectangle (3.4,1.7);
+    \draw[gdstep] (2.2,1.0) -- (1.911,0.474);
+    \draw[gdstep] (1.911,0.474) -- (1.485,0.051);
+    \draw[gdstep] (1.485,0.051) -- (0.890,-0.031);
+    \foreach \p in {(2.2,1.0),(1.911,0.474),(1.485,0.051),(0.890,-0.031)}
+      \node[pt] at \p {};
+    \node[pt,fill=white,draw=black] at (0,0) {};
+    \node[below] at (1.4,-1.0) {$\ell_2$ gradient descent};
+  \end{scope}
+  \begin{scope}[xshift=4.8cm]
+    \begin{scope}
+      \clip (-0.6,-1.0) rectangle (3.4,1.7);
+      \foreach \c in {0.1,0.4,0.9,1.6,2.5,3.6,4.9}
+        \draw[gray] (0,0) ellipse [x radius={2*sqrt(\c)}, y radius={sqrt(\c)}];
+      \foreach \x/\y in {2.2/1.0,1.75/0.55,1.30/0.10}
+        \fill[gray,opacity=0.18] (\x-0.45,\y-0.45) rectangle (\x+0.45,\y+0.45);
+    \end{scope}
+    \draw (-0.6,-1.0) rectangle (3.4,1.7);
+    \draw[gdstep] (2.2,1.0) -- (1.75,0.55);
+    \draw[gdstep] (1.75,0.55) -- (1.30,0.10);
+    \draw[gdstep] (1.30,0.10) -- (0.85,-0.35);
+    \foreach \p in {(2.2,1.0),(1.75,0.55),(1.30,0.10),(0.85,-0.35)}
+      \node[pt] at \p {};
+    \node[pt,fill=white,draw=black] at (0,0) {};
+    \node[below] at (1.4,-1.0) {$\ell_\infty$ gradient descent};
+  \end{scope}
+\end{tikzpicture}
+\caption{Steepest-descent steps on the level sets of a convex function
+(schematic). Left: each step minimizes the linear approximation over an
+$\ell_2$ ball around the current point. Right: over an $\ell_\infty$ ball.
+The open circle is the minimizer.}
+\label{L22:fig:balls}
+\end{figure}
+
+\subsection{The analyses in general norms}\label{L22:sec:general-analysis}
+
+The two analyses of gradient descent for smooth functions from
+\cref{L21:sec:analysis}
+(stated there for $\ell_2$) carry
+over to general norms: in the primal-progress and dual-bound steps the
+$\ell_2$ norm of the gradient is replaced by its dual norm
+$\norm{\nabla f(x_k)}_*$. Here the gradient step is the update
+\eqref{L22:eq:general-gd}, and smoothness and strong convexity are with
+respect to $\norm{\cdot}$. Recall from \cref{L21:ex:first-order} that these give, for all
+$x, y$,
+\begin{align}
+  f(y) &\le f(x) + \ip{\nabla f(x)}{y - x} + \frac{L}{2}\norm{y - x}^2
+    && \text{($L$-smooth)}, \label{L22:eq:smooth-upper}\\
+  f(y) &\ge f(x) + \ip{\nabla f(x)}{y - x} + \frac{\mu}{2}\norm{y - x}^2
+    && \text{($\mu$-strongly convex)}. \label{L22:eq:sc-lower}
+\end{align}
+
+\begin{claim}\label{L22:clm:general-sc}
+If $f$ is $L$-smooth and $\mu$-strongly convex with respect to
+$\norm{\cdot}$, then gradient descent \eqref{L22:eq:general-gd} gives $x_k$
+such that
+\[
+  f(x_k) - f_* \le \Bigl(1 - \frac{\mu}{L}\Bigr)^{k}\bigl(f(x_0) - f_*\bigr).
+\]
+\end{claim}
+
+\begin{proof}
+\emph{Primal progress.}
+\begin{equation}\label{L22:eq:general-primal}
+  f(x_{k+1}) \le f(x_k) - \frac{1}{2L}\norm{\nabla f(x_k)}_*^2
+  \quad\Longrightarrow\quad
+  \bigl(f(x_k) - f_*\bigr) - \bigl(f(x_{k+1}) - f_*\bigr)
+  \ge \frac{1}{2L}\norm{\nabla f(x_k)}_*^2 .
+\end{equation}
+\emph{Dual bound.}
+\begin{equation}\label{L22:eq:general-dual}
+  f(x_k) - f_* \le \frac{1}{2\mu}\norm{\nabla f(x_k)}_*^2 .
+\end{equation}
+Combining these gives
+$\bigl(f(x_k) - f_*\bigr) - \bigl(f(x_{k+1}) - f_*\bigr)
+\ge \frac{\mu}{L}\bigl(f(x_k) - f_*\bigr)$, that is,
+$f(x_{k+1}) - f_* \le \bigl(1 - \frac{\mu}{L}\bigr)\bigl(f(x_k) - f_*\bigr)$,
+which implies the claim.
+
+\added{Both \eqref{L22:eq:general-primal} and \eqref{L22:eq:general-dual}
+follow from one computation: for $g \in \R^n$ and $c > 0$,
+\begin{equation}\label{L22:eq:quadratic-min}
+  \min_{y}\ \ip{g}{y - x} + \frac{c}{2}\norm{y - x}^2
+  = \min_{s \ge 0}\Bigl(-s\norm{g}_* + \frac{c}{2}s^2\Bigr)
+  = -\frac{1}{2c}\norm{g}_*^2 ,
+\end{equation}
+since by \eqref{L22:eq:dual-norm} the smallest value of $\ip{g}{y - x}$
+over $\norm{y - x} = s$ is $-s\norm{g}_*$. Since $x_{k+1}$ minimizes the
+upper bound \eqref{L22:eq:smooth-upper} at $x = x_k$, taking $c = L$ gives
+\eqref{L22:eq:general-primal}. Minimizing both sides of
+\eqref{L22:eq:sc-lower} over $y$ and taking $c = \mu$ gives
+$f_* \ge f(x_k) - \frac{1}{2\mu}\norm{\nabla f(x_k)}_*^2$, which is
+\eqref{L22:eq:general-dual}.}
+\end{proof}
+
+\begin{claim}\label{L22:clm:general-smooth}
+If $f$ is $L$-smooth with respect to $\norm{\cdot}$, then gradient descent
+\eqref{L22:eq:general-gd} gives $x_k$ such that
+\[
+  f(x_k) - f_* \le O\Bigl(\frac{LR^2}{k}\Bigr), \qquad\text{where }
+  R = \added{\max_{x \,:\, f(x) \le f(x_0)}\ \min_{x_* \in X_*}\norm{x - x_*}}.
+\]
+\end{claim}
+
+\begin{proof}
+Let $\epsilon_k \coloneqq f(x_k) - f_*$. \emph{Primal progress:} same as
+before, $\epsilon_k - \epsilon_{k+1} \ge \frac{1}{2L}\norm{\nabla f(x_k)}_*^2$
+by \eqref{L22:eq:general-primal}. \emph{Dual bound:}
+\[
+  \epsilon_k = f(x_k) - f_*
+  \le \min_{x_* \in X_*}\ip{\nabla f(x_k)}{x_k - x_*}
+  \le \norm{\nabla f(x_k)}_*\min_{x_* \in X_*}\norm{x_k - x_*}
+  \added{\le} \norm{\nabla f(x_k)}_*\, R ,
+\]
+where the middle inequality is $\ip{z}{y} \le \norm{z}_*\norm{y}$, which
+follows from \eqref{L22:eq:dual-norm}, and the last holds because the iterates
+stay in the sublevel set $\{x : f(x) \le f(x_0)\}$. Combining these gives
+$\epsilon_k - \epsilon_{k+1} \ge \epsilon_k^2/(2LR^2)$, and the rest of the
+proof is word for word the one in \cref{L21:sec:smooth}:
+\[
+  \frac{1}{\epsilon_{k+1}} - \frac{1}{\epsilon_k}
+  = \frac{\epsilon_k - \epsilon_{k+1}}{\epsilon_k\epsilon_{k+1}}
+  \ge \frac{\epsilon_k}{2LR^2\epsilon_{k+1}} \ge \frac{1}{2LR^2},
+\]
+and since $\epsilon_0 \le \frac{LR^2}{2}$,
+$\frac{1}{\epsilon_k} \ge \frac{1}{\epsilon_0} + \frac{k}{2LR^2}
+\ge \frac{k+4}{2LR^2}$, so $\epsilon_k \le \frac{2LR^2}{k+4}$.
+\end{proof}

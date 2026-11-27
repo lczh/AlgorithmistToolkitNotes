@@ -1,0 +1,655 @@
+
+The recipe of spectral graph theory is short:
+\begin{enumerate}[label=(\arabic*)]
+  \item associate a matrix to a graph;
+  \item diagonalize the matrix (or do other linear algebra with it);
+  \item hope that something useful happens.
+\end{enumerate}
+The surprise, which this chapter makes precise, is how often step~(3)
+succeeds. We start with the graph Laplacian and the spectra of some common
+graphs, and develop the main tool for bounding eigenvalues without computing
+them. We then relate the second eigenvalue to cutting the graph (Cheeger's
+inequality) and to how fast a random walk on it mixes, and use random walks
+to count approximately. The rest of the chapter applies these ideas to
+diameters, expanders, sparsification, electrical networks and spanning
+trees.
+
+\section{The Graph Laplacian}\label{sec:laplacian}
+
+This section introduces the matrix we will use most, the \emph{Laplacian}
+$L_G = D_G - A_G$. We see how it acts as a linear map, write it as a sum of
+one small matrix per edge, and compute its quadratic form
+$x^\top L_G x = \sum_{(i,j)\in E} w_{ij}(x_i - x_j)^2$, which is the formula
+behind almost everything in this chapter. From the quadratic form we derive
+the basic structural facts: the Laplacian of a disconnected graph splits into
+blocks, it is positive semidefinite, and the multiplicity of its eigenvalue
+$0$ counts the connected components. Finally we write $L = B^\top B$ for an
+explicit $m\times n$ matrix $B$, the incidence matrix, and use this
+factorization to explain the name: $B$ is a discrete gradient and $L$ is a
+discrete (negative) second derivative, just like the Laplace operator of
+calculus.
+
+\subsection{Reminders about eigenvalues}\label{L01:sec:spectral}
+\label{L01:sec:eigen}
+
+We assume you have seen eigenvalues before; here are the facts we will use.
+
+\begin{definition}\label{L01:def:eigen}
+Let $M$ be an $n\times n$ matrix. Suppose that
+\[
+  Mx = \lambda x, \qquad x \in \R^n,\ x \ne \0, \qquad \lambda \in \R.
+\]
+We call $x$ an \emph{eigenvector} of $M$ and $\lambda$ its
+\emph{eigenvalue}.
+\end{definition}
+
+Everything good happens for symmetric matrices.
+
+\begin{fact}\label{L01:fact:symmetric}
+Let $M$ be a symmetric $n\times n$ real matrix.
+\begin{enumerate}[label=(\alph*)]
+  \item If $v$ and $w$ are eigenvectors of $M$ with \emph{different}
+  eigenvalues, then $v^\top w = 0$.
+  \item If $v$ and $w$ have the \emph{same} eigenvalue, then any
+  $q = av + bw$ is an eigenvector too (when it is nonzero). The span of the
+  eigenvectors with a given eigenvalue is called an \emph{eigenspace}.
+  \item $M$ has a full orthonormal basis of eigenvectors $v_1, \dots, v_n$.
+  \item All eigenvalues and eigenvectors are real.
+  \item $M$ can be \emph{diagonalized}:
+  \begin{equation}\label{L01:eq:spectral}
+    M = V \Lambda V^\top = \sum_{i=1}^n \lambda_i v_i v_i^\top,
+  \end{equation}
+  where $V$ is orthogonal ($VV^\top = I$) with columns the eigenvectors
+  $v_1, \dots, v_n$, and $\Lambda$ is diagonal with entries the eigenvalues
+  $\lambda_1, \dots, \lambda_n$.
+\end{enumerate}
+\end{fact}
+
+All bets are off if $M$ is not symmetric: none of these statements need hold.
+Fortunately, the graph matrices below are symmetric.
+
+\subsection{Matrices for graphs}\label{L01:sec:matrices}
+
+We will look at several matrices associated with a graph: the adjacency
+matrix, the random walk matrix, the Laplacian matrix, and the normalized
+Laplacian matrix. Different ones are useful at different times. This section
+introduces the first and third; the random walk matrix appears in
+\cref{L05:sec:walks} and the normalized Laplacian in
+\cref{L04:sec:normalized}.
+
+\paragraph{Conventions.} From now on, unless stated otherwise, $G = (V,E)$ is
+a graph that is undirected, unweighted, and has no multiple edges or self
+loops. We write $n = \abs{V}$ for the number of vertices and $m = \abs{E}$ for
+the number of edges, and we usually take $V = [n]$.
+
+\subsubsection{The adjacency matrix}\label{L01:sec:adjacency}
+
+\begin{definition}\label{L01:def:adjacency}
+The \emph{adjacency matrix} $A = A_G$ of $G$ is the $n\times n$ matrix with
+\[
+  A_{ij} = \begin{cases} 1 & \text{if } (i,j)\in E,\\ 0 & \text{otherwise.}
+  \end{cases}
+\]
+If $G$ is weighted and the edge $(i,j)$ has weight $w_{ij}$, then
+$A_{ij} = w_{ij}$ if $(i,j)\in E$ and $A_{ij} = 0$ otherwise.
+\end{definition}
+
+Since $G$ is undirected, $A$ is clearly symmetric. \Cref{L01:fig:example}
+shows a small example, which we will reuse.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1,
+    vtx/.style={circle,fill,inner sep=1.6pt}]
+  \node[vtx,label=left:$1$]  (v1) at (0,0) {};
+  \node[vtx,label=above:$2$] (v2) at (1,1) {};
+  \node[vtx,label={[label distance=1pt]80:$3$}] (v3) at (2,0) {};
+  \node[vtx,label=below:$4$] (v4) at (1,-1) {};
+  \node[vtx,label=above:$5$] (v5) at (3,0) {};
+  \draw[thick] (v1) -- (v2) -- (v3) -- (v4) -- (v1);
+  \draw[thick] (v3) -- (v5);
+\end{tikzpicture}
+\hspace{2em}
+$\displaystyle
+A = \begin{pmatrix}
+ 0&1&0&1&0\\ 1&0&1&0&0\\ 0&1&0&1&1\\ 1&0&1&0&0\\ 0&0&1&0&0
+\end{pmatrix}$
+\caption{A graph on five vertices (a 4-cycle $1,2,3,4$ with an extra vertex
+$5$ attached to $3$) and its adjacency matrix. Rows and columns are indexed
+by the vertices in the order $1,\dots,5$.}
+\label{L01:fig:example}
+\end{figure}
+
+\subsubsection{The Laplacian}\label{L01:sec:laplacian}
+
+For our purposes, a slightly different matrix will often be nicer.
+
+\begin{definition}\label{L01:def:laplacian}
+The \emph{Laplacian matrix} $L = L_G$ of $G$ is the $n\times n$ matrix with
+\[
+  L_{ij} = \begin{cases}
+    -1  & \text{if } (i,j)\in E,\\
+    d_i & \text{if } i = j,\\
+    0   & \text{otherwise,}
+  \end{cases}
+\]
+where $d_i$ is the degree of the $i$th vertex. If $G$ is weighted,
+\[
+  L_{ij} = \begin{cases}
+    -w_{ij} & \text{if } (i,j)\in E,\\
+    d_i     & \text{if } i = j,\\
+    0       & \text{otherwise,}
+  \end{cases}
+\]
+where now $d_i = \sum_{j:(i,j)\in E} w_{ij}$ is the weighted degree of the
+$i$th vertex.
+\end{definition}
+
+The Laplacian is also clearly symmetric. Equivalently, let $D = D_G$ be the
+diagonal matrix whose $i$th diagonal entry is the degree of vertex $i$. Then
+\begin{equation}\label{L01:eq:DminusA}
+  L_G = D_G - A_G .
+\end{equation}
+
+\begin{example}\label{L01:ex:fivevertex}
+For the graph of \cref{L01:fig:example},
+\[
+  D = \begin{pmatrix}
+  2&0&0&0&0\\ 0&2&0&0&0\\ 0&0&3&0&0\\ 0&0&0&2&0\\ 0&0&0&0&1
+  \end{pmatrix},\qquad
+  L = D - A = \begin{pmatrix}
+  2&-1&0&-1&0\\ -1&2&-1&0&0\\ 0&-1&3&-1&-1\\ -1&0&-1&2&0\\ 0&0&-1&0&1
+  \end{pmatrix}.
+\]
+\added{Each row of $L$ sums to zero: the diagonal entry is the number of
+$-1$'s in its row.}
+\end{example}
+
+\subsection{What does the Laplacian do to a vector?}\label{L01:sec:linearmap}
+
+Think of a vector $x \in \R^n$ as a function $x : V \to \R$ that assigns the
+number $x(i)$ to vertex $i$. Then the $i$th entry of $L_G x$ is
+\begin{align}
+  [L_G x]_i
+  &= d_i\, x(i) - \sum_{j : (i,j)\in E} x(j) \notag\\
+  &= d_i \left( x(i) - \frac{\sum_{j : (i,j)\in E} x(j)}{d_i} \right)
+   \notag\\
+  &= d_i \bigl( x(i) - \text{average of } x \text{ on the neighbors of } i
+     \bigr). \label{L01:eq:average}
+\end{align}
+If $G$ is weighted, the same computation holds with the weighted average
+$\sum_j w_{ij} x(j) / d_i$. So $L_G$ measures, at each vertex, how far the
+value there is from the average of its neighbors, scaled by the degree.
+
+\begin{example}\label{L01:ex:path3}
+For the path $1 - 2 - 3$,
+\[
+  L_G x =
+  \begin{pmatrix} 1&-1&0\\ -1&2&-1\\ 0&-1&1 \end{pmatrix}
+  \begin{pmatrix} x(1)\\ x(2)\\ x(3) \end{pmatrix}
+  = \begin{pmatrix} x(1) - x(2)\\[2pt]
+      2\bigl( x(2) - \frac{x(1)+x(3)}{2} \bigr)\\[2pt]
+      x(3) - x(2) \end{pmatrix}.
+\]
+\end{example}
+
+Formula \eqref{L01:eq:average} implies that for any graph $G$,
+\begin{equation}\label{L01:eq:kernel}
+  L_G \1 = \0,
+\end{equation}
+since a constant function equals the average of its neighbors everywhere.
+So $x = \1$ is an eigenvector of $L_G$ with eigenvalue $0$.
+
+We will see in \cref{L02:cor:psd,L02:cor:lambda2} that all the other
+eigenvalues of $L_G$ are $\ge 0$, and $> 0$ when $G$ is connected. So if we order the eigenvalues as
+$\lambda_1 \le \lambda_2 \le \dots \le \lambda_n$, with respective
+eigenvectors $v_1, \dots, v_n$, then
+\[
+  v_1 = \1, \qquad \lambda_1 = 0 .
+\]
+(Here $v_1$ is not normalized; the unit eigenvector is $\1/\sqrt n$.)
+
+\subsection{The Laplacian as a sum of edge Laplacians}\label{L01:sec:edge}
+
+If $G$ and $H$ are two graphs on the same vertex set, let $G \cup H$ be the
+graph with the edges of both, where the union adds weights (an edge present
+in both gets the sum of its two weights). Directly from the definition,
+\begin{equation}\label{L01:eq:additivity}
+  L_{G\cup H} = L_G + L_H \qquad \text{(additivity).}
+\end{equation}
+
+Let $L_e$ be the Laplacian of the graph on $n$ vertices with just the single
+(unweighted) edge $e = (i,j)$:
+\[
+  L_e = \begin{pmatrix} 1 & -1\\ -1 & 1 \end{pmatrix} \oplus
+        [\text{a bunch of zeros}],
+\]
+meaning that $L_e$ has the $2\times 2$ block shown in rows and columns $i$
+and $j$, and zeros everywhere else. By additivity,
+\begin{equation}\label{L01:eq:edgesum}
+  L_G = \sum_{e\in E} w_e L_e .
+\end{equation}
+So we can prove many facts about the Laplacian by proving them for one edge
+and adding them up. This is the first example of a general technique we will
+use later: bounding Laplacians by adding up the matrices of substructures.
+
+\subsection{The Laplacian as a quadratic form}\label{L01:sec:quadratic}
+
+We have seen how the Laplacian works as a linear map. Now let us see how it
+works when used as a quadratic form, $x \mapsto x^\top L x$. The $2\times 2$
+block of an edge Laplacian factors as
+\[
+  L_e = \begin{pmatrix} 1 & -1\\ -1 & 1 \end{pmatrix} \oplus
+        [\text{a bunch of zeros}]
+      = \begin{pmatrix} 1\\ -1 \end{pmatrix}
+        \begin{pmatrix} 1 & -1 \end{pmatrix} \oplus
+        [\text{a bunch of zeros}].
+\]
+So if $e = (i,j)$,
+\begin{equation}\label{L01:eq:edgeform}
+  x^\top L_e x
+  = \begin{pmatrix} x_i & x_j \end{pmatrix}
+    \begin{pmatrix} 1\\ -1 \end{pmatrix}
+    \begin{pmatrix} 1 & -1 \end{pmatrix}
+    \begin{pmatrix} x_i\\ x_j \end{pmatrix}
+  = (x_i - x_j)^2 .
+\end{equation}
+Since $L_G = \sum_{e\in E} w_e L_e$, summing \eqref{L01:eq:edgeform} over the
+edges gives the most important formula of this chapter:
+\begin{equation}\label{L01:eq:quadform}
+  x^\top L_G x = x^\top \Bigl( \sum_{e\in E} w_e L_e \Bigr) x
+  = \sum_{(i,j)\in E} w_{ij} (x_i - x_j)^2 .
+\end{equation}
+
+This formula has a physical interpretation. Place the vertices of $G$ on the
+real line, with vertex $i$ at the point $x_i$, and let the edges be
+springs. Then $\sum_{(i,j)\in E} (x_i - x_j)^2$ represents the energy stored
+in the springs by their tension. This also gives an intuitive reason why the
+spectral drawings of \cref{L01:sec:drawing} look so tidy: for an eigenvector with a
+small eigenvalue, such as $v_2$ or $v_3$, the value at each vertex tends to
+be close to the average of its neighbors (by \eqref{L01:eq:average}), and
+plotting $(v_2, v_3)$ gives a two-dimensional drawing of minimal spring energy,
+subject to certain constraints.\added{ We make the constraints precise with
+the Courant--Fischer theorem in \cref{L03:cor:rayleigh}: $v_2$ minimizes the energy
+among unit vectors orthogonal to $\1$.}
+
+\subsection{The Laplacian of a disjoint union}\label{L02:sec:simple}
+
+We now derive the basic structural facts about the Laplacian from the
+formulas above, starting with graphs that fall into pieces.
+
+\begin{proposition}\label{L02:prop:disjoint-union}
+If $G$ and $H$ are supported on disjoint sets of vertices, then the
+Laplacian of their disjoint union $G \sqcup H$ is the direct sum
+\[
+  L_{G\sqcup H} = L_G \oplus L_H
+  = \begin{pmatrix} L_G & 0 \\ 0 & L_H \end{pmatrix},
+\]
+where the vertices of $G$ are listed first.
+\end{proposition}
+
+\begin{proof}
+An isolated vertex has a zero row and column in the Laplacian. Let
+$G'$ be $G$ together with the vertices of $H$ added as isolated vertices, and
+let $H'$ be $H$ together with the vertices of $G$ added as isolated vertices.
+Then $L_{G'} = \left(\begin{smallmatrix} L_G & 0\\ 0 & 0
+\end{smallmatrix}\right)$ and $L_{H'} = \left(\begin{smallmatrix} 0 & 0\\ 0
+& L_H \end{smallmatrix}\right)$. Since $G \sqcup H = G' \cup H'$, additivity
+gives $L_{G\sqcup H} = L_{G'} + L_{H'} = L_G \oplus L_H$.
+\end{proof}
+
+So the Laplacian of any graph is the direct sum of the Laplacians of its
+connected components, and its spectrum is the union of theirs.
+
+\begin{proposition}\label{L02:prop:union-spectrum}
+Suppose $G$ has $n$ vertices and $L_G$ has eigenvectors $v_1, \dots, v_n$
+with eigenvalues $\lambda_1, \dots, \lambda_n$, and $H$ has $n'$ vertices and
+$L_H$ has eigenvectors $v'_1, \dots, v'_{n'}$ with eigenvalues
+$\lambda'_1, \dots, \lambda'_{n'}$. Then $L_{G\sqcup H}$ has eigenvectors
+\[
+  v_1 \oplus \0, \ \dots,\ v_n \oplus \0, \qquad
+  \0 \oplus v'_1, \ \dots,\ \0 \oplus v'_{n'}
+\]
+with corresponding eigenvalues
+$\lambda_1, \dots, \lambda_n, \lambda'_1, \dots, \lambda'_{n'}$. Here
+$v \oplus \0$ denotes the vector $v$ followed by zeros, $\binom{v}{\0}$.
+\end{proposition}
+
+\begin{proof}
+By \cref{L02:prop:disjoint-union},
+\[
+  L_{G\sqcup H} (v_i \oplus \0)
+  = \begin{pmatrix} L_G & 0\\ 0 & L_H \end{pmatrix}
+    \begin{pmatrix} v_i\\ \0 \end{pmatrix}
+  = \begin{pmatrix} \lambda_i v_i\\ \0 \end{pmatrix}
+  = \lambda_i (v_i \oplus \0),
+\]
+and in the same way $L_{G\sqcup H}(\0 \oplus v'_j) = \lambda'_j
+(\0 \oplus v'_j)$.
+\end{proof}
+
+\subsection{Positive semidefiniteness}\label{L02:sec:psd}
+
+\begin{definition}\label{L02:def:psd}
+A symmetric matrix $M$ is \emph{positive semidefinite} (PSD) if
+\[
+  x^\top M x \ge 0 \qquad \text{for all } x \in \R^n .
+\]
+It is \emph{positive definite} (PD) if the inequality is strict for all
+\added{$x \ne \0$}.
+\end{definition}
+
+\begin{fact}\label{L02:fact:psd-eig}
+A symmetric matrix $M$ is PSD if and only if all its eigenvalues are
+$\ge 0$, and PD if and only if all its eigenvalues are $> 0$.
+\end{fact}
+
+\begin{proof}
+Diagonalize $M = V\Lambda V^\top$ as in \cref{L01:fact:symmetric}. With
+$y = V^\top x$, which ranges over all of $\R^n$ as $x$ does, we get
+$x^\top M x = y^\top \Lambda y = \sum_i \lambda_i y_i^2$. This is $\ge 0$
+for all $y$ if and only if every $\lambda_i \ge 0$, and $> 0$ for all
+$y \ne \0$ if and only if every $\lambda_i > 0$.
+\end{proof}
+
+\begin{fact}\label{L02:fact:psd-factor}
+A symmetric matrix $M$ is PSD if and only if it can be written as
+$M = X^\top X$. Here $X$ can be $k\times n$ for any $k$; it need not be
+square. Such an $X$ always exists for PSD $M$, by diagonalizing $M$, but it
+is not unique.
+\end{fact}
+
+\begin{proof}
+If $M = X^\top X$, then $x^\top M x = (Xx)^\top (Xx) = \norm{Xx}^2 \ge 0$.
+Conversely, if $M$ is PSD, diagonalize $M = V\Lambda V^\top$; by
+\cref{L02:fact:psd-eig} the diagonal matrix $\Lambda$ has nonnegative
+entries, so it has a square root $\Lambda^{1/2}$ (entries $\sqrt{\lambda_i}$),
+and $M = (\Lambda^{1/2} V^\top)^\top (\Lambda^{1/2} V^\top)$. For
+non-uniqueness: if $U$ is any orthogonal matrix, then
+$(UX)^\top (UX) = X^\top X$; also one can append rows of zeros to $X$.
+\end{proof}
+
+By \eqref{L01:eq:quadform}, $x^\top L_G x$ is a sum of nonnegative terms.
+So:
+
+\begin{corollary}\label{L02:cor:psd}
+The Laplacian $L_G$ of any graph (with nonnegative weights) is positive
+semidefinite. Hence all its eigenvalues are nonnegative:
+$0 = \lambda_1 \le \lambda_2 \le \dots \le \lambda_n$.
+\end{corollary}
+
+\Cref{L03:cor:norm} gives a second proof, by writing $L_G$ explicitly as
+$X^\top X$ for a natural matrix $X$.
+
+\subsection{The dimension of the null space}\label{L02:sec:nullspace}
+
+\begin{claim}\label{L02:clm:nullspace}
+If $G$ is connected, the null space of $L_G$ is one-dimensional and spanned
+by the vector $\1$.
+\end{claim}
+
+\begin{proof}
+Let $x \in \ker(L)$, so $Lx = \0$. Then
+\[
+  x^\top L x = \sum_{(i,j)\in E} (x_i - x_j)^2 = 0 .
+\]
+Each term is nonnegative, so $x_i = x_j$ for every $(i,j)\in E$. Since $G$ is
+connected, any two vertices are joined by a path, along which $x$ is
+constant; so all the $x_i$ are equal, and $x$ is a multiple of $\1$.
+\end{proof}
+
+\begin{corollary}\label{L02:cor:lambda2}
+For connected $G$, $\lambda_2 > 0$.
+\end{corollary}
+
+\added{All eigenvalues are $\ge 0$ by \cref{L02:cor:psd}, and the eigenvalue
+$0$ has multiplicity one by \cref{L02:clm:nullspace}. So the second smallest
+eigenvalue is positive.}
+
+\begin{corollary}\label{L02:cor:components}
+$\dim \ker(L_G)$ equals the number of connected components of $G$.
+\end{corollary}
+
+\added{By \cref{L02:prop:disjoint-union}, $L_G$ is the direct sum of the
+Laplacians of the components, so its null space is the direct sum of
+theirs. By \cref{L02:clm:nullspace} each of these is one-dimensional,
+spanned by the indicator vector of the component.}
+
+\begin{remark}[Caveat on conventions]\label{L02:rem:chung}
+We use the ordinary Laplacian, whereas Fan Chung's book on spectral graph
+theory~\cite{chung1997spectral} uses the normalized Laplacian
+(\cref{L04:def:normalized}).
+She also numbers the
+eigenvalues starting from $\lambda_0$, while we start from $\lambda_1$. This
+makes some equations look slightly different, but all the ideas are
+unchanged.
+\end{remark}
+
+\subsection{Factoring the Laplacian: the incidence matrix}\label{L03:sec:factoring}
+
+We know from \cref{L02:fact:psd-factor} that, being positive semidefinite,
+$L$ can be factored as $L = X^\top X$ using its eigenvectors. But there is a
+nicer factorization. Let $\chi_i$ be the $i$th unit basis vector, and recall
+from \cref{L01:sec:quadratic} that the edge Laplacian of $e = (i,j)$ is
+$L_e = (\chi_i - \chi_j)(\chi_i - \chi_j)^\top$, so that (for an unweighted
+graph)
+\begin{equation}\label{L03:eq:outer}
+  L = \sum_{e\in E} L_e = \sum_{(i,j)\in E} (\chi_i - \chi_j)
+      (\chi_i - \chi_j)^\top .
+\end{equation}
+A sum of outer products $\sum_e b_e b_e^\top$ is the product $B^\top B$ of
+the matrix $B$ whose rows are the $b_e^\top$ with its transpose. So we can
+write $L = B^\top B$, where $B^\top$ has the column $\chi_i - \chi_j$ for
+each $(i,j)\in E$.
+
+\begin{definition}\label{L03:def:incidence}
+The (signed edge-vertex) \emph{incidence matrix} $B = B_G$ of $G$ is the
+$m\times n$ matrix, with rows indexed by edges and columns by vertices, given
+by
+\[
+  B_{e,v} = \begin{cases}
+     1 & \text{if } e = (v,w) \text{ and } v < w,\\
+    -1 & \text{if } e = (v,w) \text{ and } v > w,\\
+     0 & \text{otherwise.}
+  \end{cases}
+\]
+So the row of edge $e = (u,v)$ with $u < v$ is $b_e^\top$, where
+$b_e = \chi_u - \chi_v$.
+\end{definition}
+
+The incidence matrix is also written $\nabla = \nabla_G$, because, as we
+will see in \cref{L03:sec:name}, $B$ acts as a discrete gradient.\added{ The
+choice of which endpoint gets the $+1$ is an arbitrary but fixed orientation
+of each edge.
+Any choice gives the same $B^\top B$, since $b_e b_e^\top =
+(-b_e)(-b_e)^\top$.}
+
+\begin{proposition}\label{L03:prop:factor}
+For every graph $G$, $L_G = B_G^\top B_G$.
+\end{proposition}
+
+\begin{proof}
+$B^\top B = \sum_{e\in E} b_e b_e^\top$, since the rows of $B$ are the
+vectors $b_e^\top$. By \eqref{L03:eq:outer} this is $L_G$.
+\end{proof}
+
+\begin{corollary}\label{L03:cor:norm}
+For every $x \in \R^n$,
+\[
+  x^\top L_G x = \norm{B_G x}^2 = \sum_{(i,j)\in E} (x_i - x_j)^2 ,
+\]
+since the entry of $B_G x$ for the edge $(i,j)$ is $\pm(x_i - x_j)$. This
+gives another proof that $L_G$ is positive semidefinite.
+\end{corollary}
+
+\begin{example}\label{L03:ex:incidence}
+For the graph of \cref{L01:fig:example}, with its edges named as in
+\cref{L03:fig:incidence}, the matrices are
+\[
+  L = \begin{pmatrix}
+  2&-1&0&-1&0\\ -1&2&-1&0&0\\ 0&-1&3&-1&-1\\ -1&0&-1&2&0\\ 0&0&-1&0&1
+  \end{pmatrix},
+  \qquad
+  B = \begin{array}{c@{\;}c}
+    & \begin{array}{ccccc} 1&2&3&4&5 \end{array}\\
+    \begin{array}{c} a\\ b\\ c\\ d\\ e \end{array} &
+    \left(\begin{array}{rrrrr}
+      1&-1&0&0&0\\ 1&0&0&-1&0\\ 0&1&-1&0&0\\ 0&0&1&-1&0\\ 0&0&1&0&-1
+    \end{array}\right)
+  \end{array},
+\]
+and $B^\top$ is the transpose of $B$. For instance, edge $b = (1,4)$ has the
+row $\chi_1^\top - \chi_4^\top$ in $B$, and the column $\chi_1 - \chi_4$ in
+$B^\top$. One can check entry by entry that $B^\top B = L$: the diagonal
+entry $(B^\top B)_{vv}$ counts the edges at $v$, and an off-diagonal entry
+$(B^\top B)_{uv}$ is $-1$ exactly when $(u,v)$ is an edge.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.3,
+    vtx/.style={circle,fill,inner sep=1.6pt}]
+  \node[vtx,label=left:$1$]  (v1) at (0,0) {};
+  \node[vtx,label=above:$2$] (v2) at (1,1) {};
+  \node[vtx,label={[label distance=1pt]80:$3$}] (v3) at (2,0) {};
+  \node[vtx,label=below:$4$] (v4) at (1,-1) {};
+  \node[vtx,label=above:$5$] (v5) at (3,0) {};
+  \draw[thick] (v1) -- node[above left] {$a$} (v2);
+  \draw[thick] (v2) -- node[above right] {$c$} (v3);
+  \draw[thick] (v3) -- node[below right] {$d$} (v4);
+  \draw[thick] (v1) -- node[below left] {$b$} (v4);
+  \draw[thick] (v3) -- node[below] {$e$} (v5);
+\end{tikzpicture}
+\caption{The example graph of \cref{L01:fig:example} with named edges:
+$a = (1,2)$, $b = (1,4)$, $c = (2,3)$, $d = (3,4)$, $e = (3,5)$.}
+\label{L03:fig:incidence}
+\end{figure}
+
+\subsection{Why is this called the Laplacian?}\label{L03:sec:name}
+
+\paragraph{The continuous Laplacian.} In one dimension, the continuous
+Laplacian is just the second derivative $\frac{d^2}{dx^2}$. In two
+dimensions it is the operator
+\[
+  \Delta f = \frac{\partial^2 f}{\partial x^2}
+           + \frac{\partial^2 f}{\partial y^2} .
+\]
+\added{It is the divergence of the gradient,
+$\Delta f = \nabla\cdot\nabla f$.} We now discretize these derivatives and
+find the graph Laplacian.
+
+\paragraph{Discretizing derivatives: the 1-d case.} Suppose $f : \R \to \R$
+is a function of one variable, and sample it at the integers, which we think
+of as the vertices of a (long) path graph $P_n$ (\cref{L03:fig:discrete1d}).
+Up to scaling, the first derivative $\frac{df}{dx}$ is approximated by
+the differences $f(k+1) - f(k)$, one for each edge of the path. These are
+the entries of $B_{P_n} f$\added{, up to a sign that depends on the orientation of the edges}; so $B$ is a
+discrete gradient. Taking differences once more,
+the second derivative $\frac{d^2 f}{dx^2}$ at the vertex $k$ is approximated,
+up to scaling, by
+\[
+  \bigl(f(k+1) - f(k)\bigr) - \bigl(f(k) - f(k-1)\bigr)
+  = f(k+1) + f(k-1) - 2f(k) = -\bigl[L_{P_n} f\bigr](k).
+\]
+So the Laplacian of the path is (minus) the discrete second derivative.
+\added{In the same way, $L = B^\top B$ is (minus) the discrete divergence of
+the discrete gradient, just like $\Delta = \nabla\cdot\nabla$. The sign is
+why $L$ is positive semidefinite while $\frac{d^2}{dx^2}$ is a negative
+operator. For nice $f$ vanishing at infinity, integration by parts gives
+$\int f f'' \,dx = -\int (f')^2 \,dx \le 0$, the analog of
+$x^\top(-L)x = -\norm{Bx}^2 \le 0$.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1.1cm,font=\scriptsize,
+    vtx/.style={circle,fill,inner sep=1.7pt}]
+  \draw[thick] (-0.6,0) -- (10.6,0);
+  \node at (-0.9,0) {$\cdots$}; \node at (10.9,0) {$\cdots$};
+  \foreach \x/\lab in {0/{k-2},2.5/{k-1},5/{k},7.5/{k+1},10/{k+2}} {
+    \node[vtx] at (\x,0) {};
+    \node[above=2pt] at (\x,0) {$f(\lab)$};
+  }
+  \begin{scope}[yshift=-1.3cm]
+    \draw[thick] (-0.6,0) -- (10.6,0);
+    \node at (-0.9,0) {$\cdots$}; \node at (10.9,0) {$\cdots$};
+    \foreach \x in {0,2.5,5,7.5,10} { \node[vtx] at (\x,0) {}; }
+    \foreach \x/\lab in {1.25/{f(k-1)-f(k-2)},3.75/{f(k)-f(k-1)},
+        6.25/{f(k+1)-f(k)},8.75/{f(k+2)-f(k+1)}} {
+      \draw (\x,0.08) -- (\x,-0.08);
+      \node[below=2pt] at (\x,0) {$\lab$};
+    }
+    \node[draw,font=\normalsize] at (11.6,0.45) {$B_{P_n} f$};
+  \end{scope}
+  \begin{scope}[yshift=-3.0cm]
+    \draw[thick] (-0.6,0) -- (10.6,0);
+    \node at (-0.9,0) {$\cdots$}; \node at (10.9,0) {$\cdots$};
+    \foreach \x in {1.25,3.75,6.25,8.75} { \draw (\x,0.08) -- (\x,-0.08); }
+    \foreach \x/\a/\b/\c in {0/{k-1}/{k-3}/{k-2},2.5/{k}/{k-2}/{k-1},
+        5/{k+1}/{k-1}/{k},7.5/{k+2}/{k}/{k+1},10/{k+3}/{k+1}/{k+2}} {
+      \node[vtx] at (\x,0) {};
+      \node[above=2pt,align=center] at (\x,0)
+        {$f(\a)+f(\b)$\\$-2f(\c)$};
+    }
+    \node[draw,font=\normalsize] at (11.6,-0.45) {$-L_{P_n} f$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Discretizing derivatives in one dimension. Top: samples of $f$.
+Middle: first differences, one per edge (up to sign, the entries of
+$B_{P_n} f$). Bottom: second differences, one per vertex (the entries of
+$-L_{P_n} f$).}
+\label{L03:fig:discrete1d}
+\end{figure}
+
+\paragraph{Discretizing derivatives: the 2-d case.} Now let
+\added{$f : \R^2 \to \R$} and
+sample it on the integer grid, which we think of as a grid graph
+(\cref{L03:fig:discrete2d}). Each vertex $(j,k)$ has four neighbors
+$(j \pm 1, k)$ and $(j, k\pm 1)$. The first differences along the four edges
+at $(j,k)$ are $f(j,k) - f(j-1,k)$, $f(j+1,k) - f(j,k)$, $f(j,k) - f(j,k-1)$
+and $f(j,k+1) - f(j,k)$. Taking differences of differences in each direction
+and adding, the second differences sum to
+\[
+  f(j,k-1) + f(j,k+1) + f(j-1,k) + f(j+1,k) - 4f(j,k)
+  = -\bigl[L_{\mathrm{grid}} f\bigr](j,k),
+\]
+the discrete analog of
+$\frac{\partial^2 f}{\partial x^2} + \frac{\partial^2 f}{\partial y^2}$.
+\added{This matches the product structure of \cref{L02:thm:product}. The grid is
+$P \times P$, and its Laplacian is $L_1 + L_2$, one term for each coordinate
+direction, just as $\Delta$ has one second derivative per coordinate.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+    vtx/.style={circle,fill,inner sep=1.5pt}]
+  \foreach \y in {0,1.1,2.2} {
+    \draw[thick] (-0.4,\y) -- (6.4,\y);
+    \node at (-0.7,\y) {$\cdots$}; \node at (6.7,\y) {$\cdots$};
+  }
+  \foreach \x in {0,2.3,4.6} {
+    \draw[thick] (\x,-0.4) -- (\x,2.6);
+    \node at (\x,-0.6) {$\vdots$}; \node at (\x,2.85) {$\vdots$};
+  }
+  \foreach \x/\a in {0/{j-1},2.3/{j},4.6/{j+1}} {
+    \foreach \y/\b in {0/{k-1},1.1/{k},2.2/{k+1}} {
+      \node[vtx] at (\x,\y) {};
+      \node[above right=-1pt] at (\x,\y) {$f(\a,\b)$};
+    }
+  }
+  \begin{scope}[xshift=10.2cm,yshift=1.1cm]
+    \draw[thick] (-1.8,0) -- (1.8,0); \draw[thick] (0,-1.1) -- (0,1.1);
+    \foreach \x/\y/\lab/\pos in {0/0/{f(j,k)}/{below right},
+        1.8/0/{f(j+1,k)}/above, -1.8/0/{f(j-1,k)}/above,
+        0/1.1/{f(j,k+1)}/right, 0/-1.1/{f(j,k-1)}/right} {
+      \node[vtx] at (\x,\y) {};
+      \node[\pos] at (\x,\y) {$\lab$};
+    }
+    \node[align=center] at (0,-1.95)
+      {$f(j,k-1)+f(j,k+1)+f(j-1,k)+f(j+1,k)$\\$-4f(j,k)$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Discretizing derivatives in two dimensions. Left: samples of $f$
+on the grid. Right: the four neighbors of $(j,k)$, and the sum of second
+differences at $(j,k)$, which is $-[L_{\mathrm{grid}} f](j,k)$.}
+\label{L03:fig:discrete2d}
+\end{figure}

@@ -1,0 +1,100 @@
+These are notes for MIT 18.408, \emph{An Algorithmist's Toolkit}, taught by
+Jonathan Kelner in spring 2024. This overview says what the course is for,
+what it assumes, and which topics it covers.
+
+\section*{Goals and prerequisites}
+
+\paragraph{Goals.} The course has two goals. The first is to learn a
+collection of powerful, interrelated mathematical techniques for algorithm
+design. The topics are chosen to be both mathematically interesting and
+practically useful. There will sometimes be long mathematical interludes,
+but always with proportional algorithmic payoffs. The second goal is to be
+able to apply these tools directly to your own research, whether that work is
+theoretical or applied; open research questions will be pointed out whenever
+possible.
+
+\paragraph{Prerequisites.} This is a graduate course, so a significant level
+of mathematical maturity is assumed, but there are few formal prerequisites:
+multivariate calculus, linear algebra, basic algorithms and basic
+probability. Some algorithms beyond an introductory course would help but
+are not strictly necessary.
+
+\section*{The main topics}
+
+The main topics are:
+\begin{enumerate}[label=(\arabic*)]
+  \item spectral graph theory;
+  \item convex geometry;
+  \item iterative methods for optimization and linear algebra;
+  \item graphs, linear systems, and electrical networks;
+  \item graph decomposition, approximation, and embedding;
+  \item lattices and basis reduction.
+\end{enumerate}
+For each topic we list the mathematical theory to be developed, the other
+fields it connects to, and its applications.
+
+\begin{description}[style=nextline,leftmargin=1.5em]
+  \item[Spectral graph theory.] \emph{Theory:} graph Laplacians and their
+  eigenvalues; isoperimetric and Cheeger inequalities; recent advances in
+  algorithmic directed spectral graph theory. \emph{Connections:} Markov
+  processes and random walks; continuous differential and convex geometry;
+  expanders and random graphs. \emph{Applications:} graph cutting,
+  clustering, approximate counting, disjoint path problems, routing, graph
+  drawing, and possibly coding theory and how Google works.
+
+  \item[Convex geometry.] \emph{Theory:} geometric properties of
+  high-dimensional convex bodies; Fritz John's theorem and isotropy;
+  Brunn--Minkowski and isoperimetric inequalities; Dvoretzky's theorem;
+  concentration of measure; connections to probability theory.
+  \emph{Connections:} probability theory and large deviations; spectral graph
+  theory. \emph{Applications:} volume computation; convex programming.
+
+  \item[Iterative methods for linear algebra and optimization.]
+  \emph{Theory:} using geometric information to solve linear systems,
+  eigenvalue problems and convex programs quickly; basic iterative methods;
+  the Lanczos algorithm, conjugate gradients, coordinate descent and the
+  Kaczmarz method, stochastic descent, Nesterov's accelerated gradient
+  method; preconditioning; speeding up iterative methods with spectral graph
+  theory. \emph{Connections:} convex geometry. \emph{Applications:} fast
+  graph algorithms, numerical linear algebra, machine learning, online
+  algorithms, complexity theory.
+
+  \item[Graphs, linear systems, and electrical networks.] \emph{Theory:}
+  linear systems in graph Laplacians; their interpretations in terms of
+  discrete harmonic functions, Green's functions, electrical circuits, and
+  random processes. \emph{Connections:} spectral graph theory; electrical
+  circuits; probability theory. \emph{Applications:} analysis of random
+  processes; random spanning trees.
+
+  \item[Graph decomposition, approximation, and embedding.] \emph{Theory:}
+  techniques for relating the properties of a graph to those of other
+  (ideally smaller or simpler) graphs, or of distributions over smaller or
+  simpler graphs. \emph{Connections:} spectral graph theory; the theory of
+  metric spaces. \emph{Applications:} max flow and min $s$-$t$ cut;
+  approximation algorithms for NP-hard graph problems; oblivious routing.
+
+  \item[Lattices and basis reduction.] \emph{Theory:} basic properties of
+  lattices; Minkowski's theorem; the LLL algorithm for lattice basis
+  reduction. \emph{Connections:} computational algebra; convex geometry.
+  \emph{Applications:} solving low-dimensional integer programs; solving some
+  NP-hard problems in practice; breaking cryptosystems.
+\end{description}
+
+These notes are organized in three chapters, on spectral graph theory
+(\cref{ch:spectral}), convex geometry (\cref{ch:convex}), and iterative
+methods and optimization (\cref{ch:optimization}); electrical networks
+appear within \cref{ch:spectral}.
+
+\section*{Acknowledgments}
+
+These notes are based on Jonathan Kelner's lecture slides from the spring
+2022 offering of the course and, for the first five lectures
+(\cref{sec:laplacian,sec:spectra,sec:courant-fischer,sec:cheeger} and the
+start of \cref{sec:random-walks}), on scribe notes from earlier offerings of
+the course by Tim Abbott, Jesse Geneson, Zeyuan Zhu and David Rolnick; by
+M.~Baym, M.~Nachin, T.~Tulabandhula and J.~Peebles; by Andre Wibisono, Yufei
+Zhao, Linus Hamilton and S.~Silwal; and by A.~Schvartzman, Y.~Cai, D.~Iancu
+and A.~Sidiropoulos. The figures of \cref{sec:iterative} and
+\cref{L20:fig:polys} are redrawn after J.~R.~Shewchuk, ``An Introduction to
+the Conjugate Gradient Method Without the Agonizing Pain''
+\cite{shewchuk1994introduction}.

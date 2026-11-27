@@ -1,0 +1,509 @@
+\section{Approximating the Volume of a Convex Body}\label{sec:volume}
+
+Given a convex body $K \subseteq \R^n$ through a membership oracle (a black
+box that answers whether a query point lies in $K$), how well can we compute
+its volume? We first show that no deterministic polynomial-time algorithm
+can get within better than an exponential factor. Randomness changes the
+picture: as with the permanent (\cref{L07:sec:strategy}), we write the
+volume as a product of ratios, each of which can be estimated by sampling
+uniform random points. The sampling is done with a random walk on a grid
+inside the body, and the main task is to show that this walk mixes in
+polynomial time. Bounding its conductance turns out to be a kind of
+isoperimetric inequality, and the \emph{relative isoperimetric inequality}
+(\cref{L17:thm:rel-iso}) answers it even for regions that touch the boundary
+of the body.
+
+For the grid walk we use the symbols of \cref{ch:spectral}: conductance
+$\Phi$, stationary distribution $\pi$, and $e(S)$ for the number of edges
+leaving a set $S$ of vertices.
+
+\subsection{Deterministic algorithms cannot approximate the volume}
+\label{L16:sec:impossibility}
+
+\begin{theorem}\label{L16:thm:impossibility}
+There is no deterministic polynomial-time algorithm that, given a membership
+oracle for $K$, computes $\vol(K)$ within a better than exponential factor.
+\end{theorem}
+
+How might we prove this? Impossibility results are hard: what if we choose
+really good points, or use some smart theorem about convex bodies?
+
+Scale so that the body is contained in the unit ball (and contains $1/n$
+times the unit ball). To get a version of the theorem for bodies that are
+promised to be well-rounded, replace $K$ with
+$\conv(K \cup \{\pm\chi_1, \dots, \pm\chi_n\})$. Now suppose we have picked
+points $p_1, \dots, p_m$ by any method, and they all lie in $K$. Then the body
+could still be either $C = \conv(p_i)$ or $B_2^n$.
+\added{Answer every query as if $K = B_2^n$. Then a deterministic algorithm
+asks the same questions and gets the same answers whether $K$ is $B_2^n$ or
+$C$. The points it is told are inside are the $p_i$, which lie in $C$, and the
+points it is told are outside lie outside $B_2^n \supseteq C$.} So
+\cref{L16:thm:impossibility} follows from the next theorem, because for
+$m$ polynomial in $n$ the two candidate volumes differ by an exponential
+factor.
+
+\begin{theorem}\label{L16:thm:hull-volume}
+If $p_1, \dots, p_m \in B_2^n$ and $C = \conv(p_1, \dots, p_m)$, then
+\[
+  \frac{\vol(C)}{\vol(B_2^n)} \le \frac{m}{2^n} .
+\]
+\end{theorem}
+
+For a point $p$, let $B_p$ be the ball around $\frac p2$ of radius
+$\added{\norm{p}/2}$.
+
+\begin{claim}\label{L16:claim:balls}
+If $v = \lambda p + (1 - \lambda)q$ \added{with $\lambda \in [0,1]$}, then
+$B_v \subseteq B_p \cup B_q$.
+\end{claim}
+
+\begin{proof}
+(See \cref{L16:fig:balls}.) Expanding the square,
+\begin{align*}
+  B_p &= \Bigl\{x \Bigm| \Bigl\lVert x - \frac p2\Bigr\rVert^2
+          \le \Bigl\lVert \frac p2 \Bigr\rVert^2\Bigr\}
+       = \Bigl\{x \Bigm| \norm{x}^2 + \Bigl\lVert\frac p2\Bigr\rVert^2
+          - 2\Bigl\langle x, \frac p2\Bigr\rangle
+          \le \Bigl\lVert\frac p2\Bigr\rVert^2\Bigr\} \\
+      &= \bigl\{x \bigm| \norm{x}^2 \le \ip{x}{p}\bigr\} ,
+\end{align*}
+and likewise $B_q = \{x \mid \norm{x}^2 \le \ip{x}{q}\}$. If $x \in B_v$, then
+\[
+  \norm{x}^2 \le \ip{x}{v} = \lambda\ip{x}{p} + (1 - \lambda)\ip{x}{q}
+  \le \max\bigl(\ip{x}{p}, \ip{x}{q}\bigr),
+\]
+so $x \in B_p$ or $x \in B_q$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{L16:thm:hull-volume}]
+The claim implies $C \subseteq \bigcup_{i=1}^m B_{p_i}$, so
+\[
+  \vol(C) \le \sum_{i=1}^{\added{m}} \vol(B_{p_i})
+  \le \frac{m}{2^n} \vol(B_2^n) .
+\]
+\added{For the inclusion, note that each $c \in C$ lies in its own ball
+$B_c$, since $\norm{c}^2 \le \ip{c}{c}$. The computation in the proof of the
+claim works just as well for a convex combination $c = \sum_i \lambda_i p_i$
+of any number of points, so $B_c \subseteq \bigcup_i B_{p_i}$. For the last
+inequality, $\norm{p_i} \le 1$, so $B_{p_i}$ has radius at most $\frac12$
+and volume at most $2^{-n}\vol(B_2^n)$.}
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.3]
+  \draw[gray!60] (-2.4,0) -- (2.4,0);
+  \draw[gray!60] (0,-0.9) -- (0,1.5);
+  \coordinate (p) at (-1.6,0.9);
+  \coordinate (q) at (1.6,0.9);
+  \filldraw[fill=gray!20, thick] ($0.5*(p)$) circle ({0.5*sqrt(1.6^2+0.9^2)});
+  \filldraw[fill=gray!20, thick, fill opacity=0.7]
+    ($0.5*(q)$) circle ({0.5*sqrt(1.6^2+0.9^2)});
+  \foreach \l in {0.25,0.5,0.75} {
+    \pgfmathsetmacro{\vx}{\l*(-1.6)+(1-\l)*1.6}
+    \draw[dashed] ({0.5*\vx},0.45) circle ({0.5*sqrt(\vx*\vx+0.81)});
+  }
+  \draw (p) -- (q);
+  \fill (p) circle (1.3pt) node[above left] {$p$};
+  \fill (q) circle (1.3pt) node[above right] {$q$};
+  \fill (0,0) circle (1pt);
+  \node[fill=white, inner sep=1pt] at (0,-0.33) {$0$};
+\end{tikzpicture}
+\caption{The balls $B_p$ and $B_q$ (shaded) have diameters $[0,p]$ and
+$[0,q]$. For $v$ on the segment from $p$ to $q$, the ball $B_v$ (dashed)
+lies in $B_p \cup B_q$.}
+\label{L16:fig:balls}
+\end{figure}
+
+\subsection{Game over?}\label{L16:sec:game-over}
+
+So does this mean we cannot hope to get a polynomial approximation of the
+volume? The theorem used the word ``deterministic'', so we have to use
+randomness.
+
+Maybe a Monte Carlo algorithm: pick random points in the ball and see how many
+land in $K$. This will not work, because we can make bodies where almost no
+points end up in $K$.
+
+Does this situation sound familiar? It looks a lot like the problems we had
+approximating the permanent (\cref{L07:sec:strategy}). How did we get around them? The
+approach below follows the same pattern.
+
+\subsection{Comments on randomized volume algorithms}\label{L16:sec:comments}
+
+\begin{itemize}
+  \item \emph{Self-indulgent philosophizing.} If we can do this (and we can),
+    it is pretty impressive: this is one of the biggest known gaps between
+    deterministic and randomized computation. Almost certainly
+    $\mathrm{BPP} = \mathrm{P}$ (Kelner: ``I can defend this if you
+    disagree''). So, somehow, any body whose separation oracle can be created
+    in polynomial time can have its volume approximated deterministically,
+    even though this is impossible for general bodies.
+  \item Everything that follows aims for a polynomial-time algorithm; we will
+    make no effort to get a good polynomial.
+  \item We roughly follow the original paper of Dyer, Frieze and
+    Kannan~\cite{dyer1991random} on
+    approximating the volume.
+  \item Much lower polynomials now exist. The current best computes the
+    volume in $O(n^4)$.
+\end{itemize}
+
+\subsection{Sketch of the approach}\label{L16:sec:sketch}
+
+The main technical tool is a method for sampling from a convex body. Let $B =
+B_2^n$.
+\begin{enumerate}
+  \item Change coordinates so that $K$ is well-rounded:
+    $B \subseteq K \subseteq n \cdot B$.
+  \item Let $\rho = 1 + 1/n$ and $K_i = K \cap (\rho^i \cdot B)$. Compute
+    \[
+      \gamma_i = \frac{\vol(K_{i-1})}{\vol(K_i)} .
+    \]
+  \item Return $\added{\vol(B) \big/ \prod_i \gamma_i}$.
+\end{enumerate}
+The last part works because $K_0 = K \cap B = B$. \added{If $t$ is the least
+integer with $\rho^t \ge n$, then $K_t = K$ (since $K \subseteq nB$), and the
+product telescopes: $\prod_{i=1}^t \gamma_i = \vol(K_0)/\vol(K_t) =
+\vol(B)/\vol(K)$. Here $t = \lceil \log n / \log(1 + 1/n)\rceil = O(n\log
+n)$.}
+
+The first part is not too hard using the ellipsoid algorithm
+(\cref{L17:sec:rest} sketches the idea). So we just need to do the second part, which is not hard
+if we can sample.
+
+\added{Each ratio is bounded below by a constant. If $x \in K_i$, then
+$x/\rho \in K$ (since $0 \in K$ and $K$ is convex) and
+$\norm{x/\rho} \le \rho^{i-1}$. So $K_i \subseteq \rho K_{i-1}$, and
+$\gamma_i \ge \rho^{-n} = (1 + 1/n)^{-n} \ge 1/e$. So if we can draw nearly
+uniform samples from $K_i$, the fraction of them that land in $K_{i-1}$
+estimates $\gamma_i$. By a Chernoff bound, polynomially many samples give
+each $\gamma_i$ within a factor $1 \pm \epsilon/t$, and so the product
+within a factor of about $1 \pm \epsilon$. This is the same pattern as for
+the permanent in \cref{L07:sec:strategy}.}
+
+\subsection{Sampling from convex bodies}\label{L16:sec:sampling}
+
+So we need a way of sampling from a convex body $K$. As you may have guessed,
+we will use a random walk.
+
+\begin{exercise}[warm-up]\label{L16:ex:warmup}
+How would you sample uniformly from a cube? A ball? An ellipse? A spherical
+cone? A polytope (given by polynomially many constraints)?
+\end{exercise}
+
+What might a good random walk be? A few walks have been used for this. We will study the \emph{grid walk}.
+
+\subsection{The grid walk}\label{L16:sec:grid-walk}
+
+Put a grid on $\R^n$ with width $\delta$. This gives a graph $H$:
+\begin{itemize}
+  \item the vertices are the points of the grid, that is, the points of
+    $\delta \cdot \Z^n$;
+  \item edges connect $p$ to $p \pm \delta\chi_i$ for each $i$.
+\end{itemize}
+Let $G = H \cap K$: keep the vertices in $K$ and the edges between them.
+Given a starting point, we can simulate a walk on this graph using a
+membership oracle. If $\delta$ is small enough, a random vertex of $G$ is
+pretty much a random point in $K$. The graph has exponentially many vertices,
+so we need to show that the walk mixes really quickly; but convex bodies are
+nice. So our main goal will be to show that this walk mixes in polynomial
+time.
+
+\begin{exercise}\label{L16:ex:grid-walk}
+How do we simulate the walk with a membership oracle? What happens if $K$ is
+a cube?
+\end{exercise}
+
+First, there are a couple of problems to deal with.
+
+\subsubsection{Sampling only lattice points}\label{L16:sec:lattice}
+
+\emph{First problem:} we are only sampling lattice points, and never get
+points with coordinates that are not multiples of $\delta$. How could we fix
+this? Let $p$ be a random vertex of $G$, and just add a random vector $v$
+from the cube $\bigl[-\frac\delta2, \frac\delta2\bigr]^n$. Does this work?
+What if $v + p$ is not in $K$? We could keep trying $v$'s until we get a point
+in $K$.
+
+\begin{exercise}\label{L16:ex:retry}
+What is wrong with retrying $v$ until $p + v \in K$?
+\end{exercise}
+
+A (somewhat unsatisfying) fix: if we get a point not in $K$, start the whole
+random walk over.
+
+\subsubsection{Some not-too-bad problems}\label{L16:sec:not-too-bad}
+
+\begin{itemize}
+  \item The graph might be bipartite, or not actually bipartite but look
+    bipartite until we take a lot of steps. So we just take a lazy random
+    walk (\cref{L05:sec:lazy}).
+  \item The graph we are walking on does not have constant degree. Most
+    vertices have degree $2n$, but vertices near the boundary have lower
+    degree. So the stationary distribution is not uniform. How do we fix
+    this? Just add self-loops to equalize the degrees. \added{Then every
+    vertex has degree $2n$, and the stationary distribution
+    $\pi(u) = d(u)/d(V)$ is uniform on the vertices of $G$.}
+\end{itemize}
+We can restate the walk cleanly as follows. From the current vertex $p$:
+\begin{itemize}
+  \item pick a random vector $v$ from $\added{\{\pm\delta\chi_i\}}$;
+  \item if $p + v \in K$, go to it;
+  \item otherwise, stay where you are.
+\end{itemize}
+\added{For the lazy walk, first stay put with probability $\frac12$.}
+
+\subsubsection{A worse problem}\label{L16:sec:worse}
+
+Our graph $G$ might not be connected, and then clearly the walk will not mix
+quickly (\cref{L16:fig:sharp-corner}). You might say ``choose a finer grid'',
+but this does not help: the problem depends on the angle, not the size.
+Intuitively, we need to get rid of ``sharp corners''. It is a plausible guess
+that somehow well-roundedness rules this out, but it does not. Any guesses at
+a fix?
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  \foreach \i/\j in {0/0,1/0,1/1,2/2}
+    \fill[gray!20] (\i,\j) rectangle ++(1,1);
+  \draw[gray] (0,0) grid (3,3);
+  \foreach \i in {0,1,2} \foreach \j in {0,1,2}
+    \draw (\i+0.5,\j+0.5) circle (1.5pt);
+  \foreach \i/\j in {0/0,1/0,1/1,2/2}
+    \fill (\i+0.5,\j+0.5) circle (1.5pt);
+  \draw[thick] (0,0.25) -- (2.9,3.45) -- (1.85,0);
+  \node at (3.25,3.3) {$K$};
+\end{tikzpicture}
+\caption{A thin wedge of $K$ through the grid. The grid points inside $K$ are filled and their cells shaded. The point near the
+tip has no grid neighbor in $K$ (its diagonal neighbor is not adjacent in
+the grid graph), so $G$ is not connected. Refining the grid does not help.}
+\label{L16:fig:sharp-corner}
+\end{figure}
+
+\subsubsection{Smoothing out \texorpdfstring{$K$}{K}}\label{L16:sec:smoothing}
+
+\begin{itemize}
+  \item We could try throwing in every grid point whose cube intersects $K$.
+    But it is not obvious how to use a membership oracle to test this.
+  \item Even better would be to run the walk on $K(\alpha)$, defined for any
+    $\alpha > 0$ by
+    \[
+      K(\alpha) = \{x \in \R^n \mid \dist(x, K) \le \alpha\}
+      = K + \alpha \cdot B_2^n .
+    \]
+    $K(\alpha)$ has no sharp corners, as long as the grid is small enough
+    relative to $\alpha$.
+  \item There is still a tricky question of oracles and such. It can be
+    resolved, but it is better to avoid it. This body does provide the right
+    intuition for what we are actually going to do.
+  \item Instead, let $K' = (1 + \alpha)K$, and walk on $K'$. (In this section
+    $K'$ denotes this scaled body.) We need to be a little careful about
+    what we ask for. \added{One reason walking on $K'$ helps: since
+    $B_2^n \subseteq K$, we have $K(\alpha) = K + \alpha B_2^n \subseteq
+    K + \alpha K = (1 + \alpha)K$, so $K'$ contains the smoothed body. And a
+    membership oracle for $K'$ is just a membership oracle for $K$ applied to
+    $x/(1+\alpha)$.}
+\end{itemize}
+
+\subsection{Mixing and isoperimetry}\label{L16:sec:mixing}
+
+Now we have a reasonable walk that converges to the distribution we are
+trying to sample from, and we just need to show that it mixes. For now, let
+us try to get an intuition. What does a body look like on which the grid walk
+mixes slowly? We would like to
+bound the conductance of the graph $G$ (\cref{L06:sec:cheeger}). What does this mean
+geometrically?
+
+\subsubsection{What we need to show}\label{L16:sec:need}
+
+We need to show that the conductance of our graph is not too small. Let
+$S$ be a set of vertices of $G$ with
+$\abs{S} \le \added{\abs{V(G)}/2}$, and let $e(S)$ be the number of edges
+leaving $S$. We need to show that
+\[
+  \frac{e(S)}{\abs{S}}
+\]
+cannot be too small. \added{Since every vertex has degree $2n$ after adding
+self-loops, the conductance of $S$ is $\Phi(S) = e(S)/(2n\abs{S})$.}
+
+Further, let $Q = Q(S)$ be the union of the cubes of the grid around the
+vertices of $S$, and let $\partial Q = \partial Q(S)$ be its
+$(n-1)$-dimensional boundary. Suppose for now that none of the vertices of
+$S$ hit the boundary of the body. Then
+\begin{itemize}
+  \item $\abs{S}$ is proportional to $\vol_n(Q)$, and
+  \item $e(S)$ is proportional to $\vol_{n-1}(\partial Q)$.
+\end{itemize}
+\added{Each cube has volume $\delta^n$, so $\vol_n(Q) = \delta^n\abs{S}$.
+Each facet of $\partial Q$ separates a cube of $S$ from the cube of a
+neighboring grid point outside $S$, which is in $K$ by assumption. So
+$\vol_{n-1}(\partial Q) = \delta^{n-1} e(S)$, and
+$e(S)/\abs{S} = \delta\, \vol_{n-1}(\partial Q)/\vol_n(Q)$.} So bounding
+the following two quantities is equivalent:
+\[
+  \underbrace{\frac{e(S)}{\abs{S}}}_{\text{conductance for } S}
+  \qquad\longleftrightarrow\qquad
+  \underbrace{\frac{\vol_{n-1}(\partial Q)}{\vol_n(Q)}}_{\text{isoperimetric
+  inequality!}}
+\]
+
+\subsubsection{More precisely, what we need}\label{L16:sec:precisely}
+
+So there is a strong link between the geometry and the conductance. We will
+need to do two things.
+\begin{enumerate}
+  \item Formulate a version of the isoperimetric inequality that deals with
+    sets hitting the boundary of the body.
+  \item Show that this geometric theorem properly captures the graph's
+    properties. This is a little subtler than in \cref{L16:sec:need}, since
+    we have to deal with surface areas near the boundary, corners, and so on.
+\end{enumerate}
+We do (1) first, in \cref{L17:sec:relative-iso}. Part (2) is not too hard,
+since we have already talked about all the complexities that arise
+(\cref{L17:sec:rest}).
+
+\subsection{The relative isoperimetric inequality}\label{L17:sec:relative-iso}
+
+To incorporate the boundary we use the following theorem. From here on, $d$
+denotes the diameter of the convex body $K$.
+
+\begin{theorem}[Relative isoperimetric inequality]\label{L17:thm:rel-iso}
+Let $K \subseteq \R^n$ be a convex body with diameter $d$. Let $S$ be an
+$(n-1)$-dimensional surface that cuts $K$ into two pieces, $A$ and $B$. Then
+\begin{equation}\label{L17:eq:rel-iso}
+\min\{\vol_n(A), \vol_n(B)\} \le d \cdot \vol_{n-1}(S).
+\end{equation}
+\end{theorem}
+
+If $A$ does not hit the boundary of $K$, and $K$ is reasonably round, this is
+basically the standard isoperimetric inequality (\cref{L15:thm:isoperimetric}).
+\added{The new feature is that the cut surface $S$ only counts
+inside $K$: the part of the boundary of $A$ that lies on the boundary of $K$
+is free.}
+
+One can ask the same question for any set $X$ in place of the convex body
+$K$: what $\phi$ makes
+\[
+\min\{\vol_n(A), \vol_n(B)\} \le \phi \cdot \vol_{n-1}(S)
+\]
+true for every partition of $X$ into two pieces $A$ and $B$ by a surface
+$S$? Up to some constants and normalizations (depending on whom you ask),
+$\phi$ is called the \emph{isoperimetric constant} or \emph{Cheeger
+constant} of $X$. \added{In the most common normalization the Cheeger
+constant is $h(X) = \inf_S \vol_{n-1}(S)/\min\{\vol_n(A),\vol_n(B)\}$, so
+the smallest valid $\phi$ is $1/h(X)$.} Yes, this is the same Cheeger as in
+Cheeger's inequality (\cref{L04:thm:cheeger}).
+
+\subsubsection{Isoperimetry for graphs and bodies}\label{L17:sec:graphs-bodies}
+
+We have seen that we can relate the mixing time of a walk to
+geometric isoperimetry. This is why the graph quantity of
+\cref{L03:def:cutratio} is called an ``isoperimetric'' number; the
+connection is very deep.
+\begin{itemize}
+  \item One can define a ``diffusion'' process on many types of sets:
+    manifolds, graphs, convex bodies. One can then define its eigenvalues
+    and its mixing time.
+  \item Cheeger's inequality in its original form said that, for manifolds,
+    the isoperimetric constant is related to the mixing time, with the same
+    basic formula as for graphs. This is where the graph version came from.
+    In graphs, vertices play the role of ``volume'' and edges play the role
+    of ``$(n-1)$-dimensional volume''.
+  \item If you ignore real-analysis issues, you can essentially prove the
+    manifold version from the graph version, by running an appropriately
+    defined grid walk and sending the grid size to zero.
+\end{itemize}
+This is a general tool and a deep theory: if you want to prove something
+about mixing, there is a geometric isoperimetric inequality somewhere.
+
+\subsubsection{Sketch of the proof}\label{L17:sec:rel-iso-proof}
+
+The $(n-1)$-dimensional volume in \cref{L17:thm:rel-iso} is annoying to
+work with, so we expand $S$ a bit and prove the following version instead.
+
+\begin{theorem}\label{L17:thm:rel-iso-thick}
+Let $K \subseteq \R^n$ be a convex body with diameter $d$. Decompose $K$ as
+$K = K_1 \cup K_2 \cup B$, where $\dist(K_1, K_2) \ge t$. Then
+\begin{equation}\label{L17:eq:rel-iso-thick}
+\min\{\vol_n(K_1), \vol_n(K_2)\} \le \frac{d}{t} \cdot \vol_n(B).
+\end{equation}
+\end{theorem}
+
+We get \cref{L17:thm:rel-iso} from \cref{L17:thm:rel-iso-thick} by sending
+$t \to 0$. \added{Suppose the surface $S$ cuts $K$ into two
+pieces $P_1$ and $P_2$ (called $A$ and $B$ in \cref{L17:thm:rel-iso}). Take
+the set $B$ of \cref{L17:thm:rel-iso-thick} to be the points of $K$ within
+distance $t/2$ of $S$, and let $K_i = P_i \setminus B$. Then $\dist(K_1, K_2)
+\ge t$ and $\vol_n(B) \approx t \cdot \vol_{n-1}(S)$ for small $t$, so
+\eqref{L17:eq:rel-iso-thick} becomes \eqref{L17:eq:rel-iso} in the limit.}
+
+\begin{proof}[Proof sketch of \cref{L17:thm:rel-iso-thick}]
+Fix a small $\epsilon > 0$. Call a body \emph{needle-like} if its John
+ellipsoid (\cref{L13:thm:john-characterization}) has at most one axis of length at least
+$\epsilon t$. The theorem is fairly easy when $K$ is needle-like (we skip
+this case).
+
+Now suppose that $K = K_1 \cup K_2 \cup B$ is not needle-like and gives a
+counterexample. Let a hyperplane $H$ split $K_1$ into $K_1' \cup K_1''$,
+$K_2$ into $K_2' \cup K_2''$, and $B$ into $B' \cup B''$.
+
+\emph{Claim:} there is a hyperplane $H$ such that
+\begin{itemize}
+  \item $H$ is orthogonal to the span of the two biggest axes of the John
+    ellipsoid of $K$ \added{(that is, its normal vector lies in this span)},
+    and
+  \item $\vol(K_1') = \vol(K_1'')$ and $\vol(K_2') = \vol(K_2'')$, that is,
+    $H$ divides both sets equally.
+\end{itemize}
+This follows from the \emph{ham sandwich theorem}. \added{Project $K_1$ and
+$K_2$ onto the plane $P$ spanned by the two biggest axes. By the
+two-dimensional ham sandwich theorem, some line in $P$ bisects both projected
+volumes. Take $H$ to be that line times the orthogonal complement of $P$.}
+
+For such an $H$, either $(K_1', K_2', B')$ or $(K_1'', K_2'', B'')$ is
+another counterexample, and it is closer to needle-like. \added{Each half is
+a convex body of diameter at most $d$, and its two pieces are still at
+distance at least $t$. If both halves satisfied
+\eqref{L17:eq:rel-iso-thick}, then, since $\vol(K_i') = \vol(K_i'') =
+\vol(K_i)/2$,
+\begin{align*}
+\min\{\vol(K_1), \vol(K_2)\}
+&= \min\{\vol(K_1'), \vol(K_2')\} + \min\{\vol(K_1''), \vol(K_2'')\} \\
+&\le \frac{d}{t}\bigl(\vol(B') + \vol(B'')\bigr) = \frac{d}{t}\vol(B),
+\end{align*}
+so $K$ would not have been a counterexample.} Repeating this until the body
+is needle-like gives a contradiction.
+\end{proof}
+
+\subsection{The remaining details}\label{L17:sec:rest}
+
+Here is what remains to turn the relative isoperimetric inequality
+into a polynomial-time sampling algorithm, and hence (\cref{L16:sec:sketch})
+a volume algorithm.
+\begin{itemize}
+  \item We need to check that we can arrange for our body $K$ to be
+    polynomially well-rounded, so that its diameter is not too big. We leave
+    this as an exercise. The rough idea: given a separation oracle, we can
+    optimize a linear function over the body (for example with the
+    ellipsoid algorithm). If the body is far from isotropic, we can find a
+    point far from the origin and use it to construct a better John
+    ellipsoid.
+  \item We need to show that the isoperimetry of our graph is properly
+    related to the isoperimetry of the body near the boundary. This is where
+    we use the rounding of the corners discussed in \cref{L16:sec:smoothing}. There are
+    a couple of choices of how to proceed.
+  \item The walk samples from the smoothed body $K(\alpha)$, but we need
+    samples from $K$. What do we do? And we need to show that we do not
+    reject too many samples. How? \added{One answer: draw a sample from the
+    smoothed body and keep it only if it lies in $K$ (one membership
+    query); otherwise draw again. A kept sample is uniform on $K$. The
+    expected number of draws per kept sample is the volume ratio of the
+    smoothed body to $K$. If $K$ contains the unit ball $B_2^n$
+    (well-roundedness), convexity gives $K(\alpha) = K + \alpha B_2^n
+    \subseteq K + \alpha K = (1+\alpha)K$. So the ratio is at most
+    $(1+\alpha)^n \le e^{\alpha n}$, which is at most $e$ when $\alpha \le
+    1/n$. The same bound works for the body $(1+\alpha)K$ of
+    \cref{L16:sec:smoothing}.}
+  \item All together, we get an algorithm for sampling, and thus for volume.
+\end{itemize}

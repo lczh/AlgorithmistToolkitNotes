@@ -1,0 +1,393 @@
+\section{Concentration of Measure}\label{sec:concentration}
+
+Here we see how to think of convex-body theory in terms of probability
+theory. We sort of did this already, by relating isoperimetry to mixing
+time (\cref{L17:sec:graphs-bodies}); here the relation will be more direct.
+We will be able to prove interesting theorems about probability using
+convex bodies, and vice versa. \textbf{The main point:} our theorems about
+where volume is concentrated in convex bodies have very strong probabilistic
+consequences.
+
+We first rephrase the Chernoff bound as a statement about the volume of the
+cube near a hyperplane. We then state the isoperimetric inequality on the
+sphere and derive from it that every $1$-Lipschitz function on a
+high-dimensional sphere is almost constant. Finally, we prove an approximate
+isoperimetric inequality on the sphere, which is a short application of the
+Brunn--Minkowski inequality (\cref{L14:thm:bm}).
+
+\subsection{A first concentration theorem: the Chernoff bound}
+\label{L17:sec:concentration-intro}
+\label{L17:sec:chernoff}
+
+We already have one concentration theorem, the Chernoff bound
+(\cref{L06:thm:chernoff}). Here it is, slightly rephrased.
+
+\begin{theorem}[Chernoff (Hoeffding, Azuma, Bernstein, \ldots) bound]\label{L17:thm:chernoff}
+Let $x \in \{\pm 1\}^n$ be a random vector with independent coordinates,
+$\Pr[x_i = 1] = 1/2$ for all $i$. Let $a_1, \dots, a_n \in \R$ satisfy
+$\sum_i a_i^2 = 1$ (some of them could be negative). Then for every $t > 0$,
+\begin{equation}\label{L17:eq:chernoff}
+\Pr\Bigl[\Bigl\lvert \sum_{i=1}^n a_i x_i \Bigr\rvert > t\Bigr] \le 2 e^{-t^2/2}.
+\end{equation}
+\end{theorem}
+\proofomitted
+
+Let us change the distribution so that $x$ is uniform in the cube
+$[-\frac12, \frac12]^n$. The bound is still true, with slightly different
+constants:
+\begin{equation}\label{L17:eq:cube}
+\Pr\Bigl[\Bigl\lvert \sum_{i=1}^n a_i x_i \Bigr\rvert > t\Bigr] \le 2 e^{-6t^2},
+\qquad x \text{ uniform in } [-\tfrac12, \tfrac12]^n,\quad \sum_i a_i^2 = 1.
+\end{equation}
+\added{To see where the $6$ comes from, take $y$ uniform in
+$[-\frac12,\frac12]$. Then $\E[e^{sy}] = \frac{\sinh(s/2)}{s/2} \le
+e^{s^2/24}$ (compare Taylor series term by term). So $\E[e^{\lambda \sum_i
+a_i x_i}] \le e^{\lambda^2/24}$, and Markov's inequality gives
+$\Pr[\sum_i a_i x_i > t] \le e^{-\lambda t + \lambda^2/24}$. Taking
+$\lambda = 12t$ gives $e^{-6t^2}$, and the lower tail is the same.}
+
+What does this say? Write $a = (a_1, \dots, a_n)$. Since $\sum_i a_i^2 = 1$,
+the number $\lvert\sum_i a_i x_i\rvert = \lvert\ip{a}{x}\rvert$ is the
+distance of $x$ from the hyperplane $H_a = \{x : \ip{a}{x} = 0\}$. So the
+theorem says that \emph{most of the mass of the cube lies near any
+hyperplane through the origin}. We can also phrase it as follows: let $S$ be
+the set of all points within distance $t$ of $H_a$; then
+\begin{equation}\label{L17:eq:cube-slab}
+\frac{\vol(S \cap [-\frac12,\frac12]^n)}{\vol([-\frac12,\frac12]^n)} \ge 1 - 2e^{-6t^2}.
+\end{equation}
+
+This feels like our statement that most of the volume of the $n$-dimensional
+ball lies near the equator (\cref{L12:sec:slices}; see also \cref{L15:fig:ball-slices}). It
+also feels a bit like the relative isoperimetric inequality, although it deals with big sets rather
+than small ones, so it is quantitatively different. Below we show how all
+these are related.
+
+\subsection{Isoperimetry on the sphere}\label{L17:sec:sphere}
+
+Let us ask the isoperimetric question on the sphere
+$S^{n-1} \subseteq \R^n$.
+\begin{itemize}
+  \item For distance we use the distance in $\R^n$ (the chord), not the
+    geodesic distance on the sphere.
+  \item Volumes are with respect to the unique rotationally invariant
+    measure on the sphere, normalized to have total volume $1$.
+  \item For any $A \subseteq S^{n-1}$, let $A_\epsilon$ be the set of points
+    of the sphere within distance $\epsilon$ of $A$:
+    $A_\epsilon = \{x \in S^{n-1} : \dist(x, A) < \epsilon\}$.
+\end{itemize}
+
+\textbf{Question:} out of all sets $A$ with $\vol(A) = q$, which ones give
+the minimum possible $\vol(A_\epsilon)$?
+
+\textbf{The answer:} spherical caps.
+
+\begin{definition}[Spherical cap]\label{L17:def:cap}
+The \emph{spherical cap} $C(r, v)$, for $v \in S^{n-1}$ and $r > 0$, is
+\[
+C(r, v) = \{x \in S^{n-1} : \norm{x - v} \le r\}.
+\]
+\end{definition}
+
+A cap is just a ball in the metric on the sphere, so this answer is like the
+Euclidean isoperimetric inequality, where balls are optimal. We need a
+slightly more complicated formulation than in the Euclidean case, because
+the volume ratio depends on the radius; this is why the question fixes both
+the volume $q$ and the distance $\epsilon$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.3]
+  \draw (0,0) circle (1);
+  \coordinate (X) at (100:1);
+  \coordinate (Y) at (-70:1);
+  \draw (X) -- (Y);
+  \fill (X) circle (0.025) node[above] {$x$};
+  \fill (Y) circle (0.025) node[below right] {$y$};
+  \node[left] at ($(X)!0.45!(Y)$) {\small $d(x,y)$};
+  \begin{scope}[xshift=3cm]
+    \fill[gray!40] (35:1) arc (35:145:1) -- cycle;
+    \draw (35:1) -- (145:1);
+    \draw (0,0) circle (1);
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: the Euclidean (chordal) metric on the sphere. Right: a
+spherical cap is a ball for this metric.}\label{L17:fig:caps}
+\end{figure}
+
+It is sometimes easier to talk about the \emph{cap at height $t$}:
+\[
+c_t = c(t, v) = \{x \in S^{n-1} : \ip{x}{v} \ge t\}.
+\]
+\added{The two descriptions agree: for unit vectors,
+$\norm{x - v}^2 = 2 - 2\ip{x}{v}$, so $C(r, v) = c(1 - r^2/2, v)$.} The cap
+$c_0$ is a hemisphere, and
+\begin{equation}\label{L17:eq:cap-volume}
+\vol(c_t) \approx e^{-nt^2/2}.
+\end{equation}
+This is the same computation as ``most of the volume of the ball is near the
+equator'' (\cref{L12:sec:slices}). \added{In fact $\vol(c_t) \le e^{-nt^2/2}$ for
+$0 \le t < 1$, and the exponent is right up to lower-order terms. This upper
+bound is what we use below.}
+
+\begin{theorem}[Isoperimetric inequality on the sphere]\label{L17:thm:sphere-iso}
+Among all measurable $A \subseteq S^{n-1}$ with $\vol(A) = q$, the minimum of
+$\vol(A_\epsilon)$ is attained when $A$ is a spherical cap.
+\end{theorem}
+\proofomitted[the actual proof is somewhat tricky; an approximate version is
+proved in \cref{L18:sec:proof}]
+
+\subsubsection{What does this imply?}\label{L17:sec:implications}
+
+We will prove an approximate version of \cref{L17:thm:sphere-iso} in
+\cref{L17:sec:approx-iso}.
+First let us see why it is interesting. The actual proof is tricky, but we
+can get the asymptotics right very easily with what we already know.
+
+\begin{corollary}\label{L17:cor:half}
+For any $A \subseteq S^{n-1}$ with $\vol(A) = 1/2$,
+\begin{equation}\label{L17:eq:half}
+\vol(A_\epsilon) \ge 1 - e^{-n\epsilon^2/2} .
+\end{equation}
+\end{corollary}
+Why? \added{By \cref{L17:thm:sphere-iso}, the worst case is a cap of
+volume $1/2$, that is, a hemisphere $c_0 = \{x : \ip{x}{v} \ge 0\}$. A point
+at height $-t$ is at distance $\sqrt{2 - 2\sqrt{1-t^2}} \approx t$ from the
+hemisphere. So the complement of $(c_0)_\epsilon$ is
+a cap $c(t, -v)$ at height $t = \epsilon\sqrt{1 - \epsilon^2/4}$, just
+below $\epsilon$. By \eqref{L17:eq:cap-volume} its volume is about
+$e^{-n\epsilon^2/2}$, which gets the exponent right to leading order. The
+bound $\vol(c_t) \le e^{-nt^2/2}$ alone only gives
+$e^{-n\epsilon^2(1 - \epsilon^2/4)/2}$, but a numerical check with the exact
+cap volumes shows that \eqref{L17:eq:half} holds as stated.} See
+\cref{L17:fig:hemisphere}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.5]
+  \begin{scope}
+    \clip (-1.1,-1.1) rectangle (0.3,1.1);
+    \fill[gray!40] (0,0) circle (1);
+  \end{scope}
+  \draw (0,1) -- (0,-1);
+  \draw (0,0) circle (1);
+  \fill (0,0) circle (0.02);
+  \draw[<->] (0,1.12) -- (0.3,1.12) node[midway,above] {\small $\epsilon$};
+\end{tikzpicture}
+\caption{An $\epsilon$-neighborhood of a hemisphere (shaded). What is left
+over is a cap at height about $\epsilon$.}\label{L17:fig:hemisphere}
+\end{figure}
+
+So almost all of the sphere is near any set of volume $1/2$, even though
+there may be many points far away from it. We could have used $1/4$ or $1/8$
+instead of $1/2$ and gotten the same thing, with different constants.
+
+\subsection{Lipschitz functions are almost constant}\label{L17:sec:lipschitz}
+
+\begin{definition}\label{L17:def:lipschitz}
+A function $f : S^{n-1} \to \R$ is \emph{$1$-Lipschitz} if for all
+$a, b \in S^{n-1}$,
+\[
+\abs{f(a) - f(b)} \le \norm{a - b}_2 .
+\]
+\end{definition}
+
+Let $M$ be a \emph{median} of a $1$-Lipschitz function $f$, so that
+\[
+\vol(\{x : f(x) \le M\}) \ge 1/2 \quad\text{and}\quad
+\vol(\{x : f(x) \ge M\}) \ge 1/2 .
+\]
+How many points have $f(x) \le M + \epsilon$?
+
+\begin{theorem}[Concentration of Lipschitz functions]\label{L17:thm:lipschitz}
+If $f : S^{n-1} \to \R$ is $1$-Lipschitz with median $M$, then for every
+$\epsilon > 0$,
+\begin{equation}\label{L17:eq:lipschitz}
+\vol(\{x : \abs{f(x) - M} > \epsilon\}) \le 2e^{-n\epsilon^2/2}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+\added{Let $A = \{x : f(x) \le M\}$, so $\vol(A) \ge 1/2$. If $y \in
+A_\epsilon$, there is an $x \in A$ with $\norm{x - y} < \epsilon$, so
+$f(y) < f(x) + \epsilon \le M + \epsilon$ by the Lipschitz condition. So
+$A_\epsilon \subseteq \{f < M + \epsilon\}$. Now apply \cref{L17:cor:half}
+to a subset of $A$ of volume exactly $1/2$ (enlarging $A$ only enlarges
+$A_\epsilon$). This gives $\vol(\{f \ge M + \epsilon\}) \le 1 -
+\vol(A_\epsilon) \le e^{-n\epsilon^2/2}$. The same argument for
+$\{f \ge M\}$ gives $\vol(\{f \le M - \epsilon\}) \le e^{-n\epsilon^2/2}$,
+and adding the two bounds gives \eqref{L17:eq:lipschitz}.}
+\end{proof}
+
+So even though $f$ can vary by up to $2$ on the sphere (its diameter), it
+is almost equal to $M$ almost everywhere: ``$1$-Lipschitz functions are
+almost constant''. This is a little weird. It is what we call
+\emph{concentration of measure}. Note that for this we only need the right
+asymptotics, not the exact isoperimetric inequality.
+
+\subsection{Equivalence of concentration and isoperimetry}\label{L17:sec:equivalence}
+
+We have two types of properties.
+\begin{itemize}
+  \item \textbf{Isoperimetric inequalities:} every set $A$ with
+    $\vol(A) \ge \frac12$ has $\vol(A_t) \ge 1 - e^{-ct^2}$.
+  \item \textbf{Concentration theorems:} for every $1$-Lipschitz function
+    $f$ with median $M$, $\vol(\{x : \abs{f(x) - M} > t\}) \le
+    2e^{-ct^2/2}$.
+\end{itemize}
+\added{(On $S^{n-1}$ the constant $c$ is proportional to $n$.)} We showed
+in \cref{L17:sec:lipschitz} that isoperimetric inequalities imply
+concentration theorems. One can go the other way as well. This works
+whenever we have a notion of volume and distance.
+
+\begin{exercise}\label{L17:ex:converse}
+Show that a concentration theorem implies an isoperimetric inequality, by
+applying the concentration theorem to the function
+$f(x) = \dist(x, A)$.
+\end{exercise}
+
+\subsection{An approximate isoperimetric inequality for the sphere}\label{L17:sec:approx-iso}
+
+We will prove the following theorem, which is qualitatively the same as the
+isoperimetric inequality but has different constants.
+
+\begin{theorem}[Approximate isoperimetric inequality]\label{L17:thm:approx-iso}
+For any $A \subseteq S^{n-1}$ and any $\epsilon > 0$,
+\begin{equation}\label{L17:eq:approx-iso}
+\vol(A_\epsilon) > 1 - \frac{2e^{-n\epsilon^2/16}}{\vol(A)} .
+\end{equation}
+\end{theorem}
+
+Note the dependence on $\vol(A)$. The proof (\cref{L18:sec:proof}) uses the
+following definition. In the rest of this section, $\delta$ denotes the
+modulus of convexity.
+
+\begin{definition}[Modulus of convexity]\label{L17:def:modulus}
+The \emph{modulus of convexity} of the sphere is
+\[
+\delta(\epsilon) = \inf\Bigl\{ 1 - \Bigl\lVert \frac{x + y}{2} \Bigr\rVert
+\Bigm| \norm{x} = \norm{y} = 1,\ \norm{x - y} \ge \epsilon \Bigr\}.
+\]
+\end{definition}
+
+It is easy to check that
+\begin{equation}\label{L17:eq:modulus-bound}
+\delta(\epsilon) \ge 1 - \sqrt{1 - \frac{\epsilon^2}{4}} \ge \frac{\epsilon^2}{8}.
+\end{equation}
+\added{By the parallelogram law, $\norm{x + y}^2 = 2\norm{x}^2 + 2\norm{y}^2
+- \norm{x - y}^2 \le 4 - \epsilon^2$, so $\norm{(x+y)/2} \le \sqrt{1 -
+\epsilon^2/4}$. The second inequality is just $\sqrt{1 - u} \le 1 - u/2$
+for $u \in [0,1]$.}
+
+\subsection{Proof of the approximate isoperimetric inequality}\label{L18:sec:proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.6]
+  \fill[gray!25] (20:0.5) arc (20:60:0.5) -- (60:1) arc (60:20:1) -- cycle;
+  \draw[gray] (20:0.5) -- (20:1);
+  \draw[gray] (60:0.5) -- (60:1);
+  \draw (0,0) circle (1);
+  \draw (0,0) circle (0.5);
+  \draw[line width=2pt] (20:1) arc (20:60:1);
+  \fill (0,0) circle (0.02);
+  \node at (40:0.75) {$B$};
+  \node at (40:1.15) {$A$};
+\end{tikzpicture}
+\caption{The set $A$ on the sphere (thick arc) and the set
+$B = [\frac12, 1]A$ inside the ball (shaded).}\label{L18:fig:cone}
+\end{figure}
+
+\begin{proof}[Proof of \cref{L17:thm:approx-iso}]
+\added{In this proof, the volume of a subset of the unit ball $B_2^n$ is its
+Lebesgue measure normalized so that $\vol(B_2^n) = 1$, and the volume of a
+subset of the sphere is normalized as before.} Let
+\[
+B = [\tfrac12, 1]A = \{ s a : a \in A,\ \tfrac12 \le s \le 1 \}
+\]
+(see \cref{L18:fig:cone}), and let $B_\epsilon = \{x \in \R^n : \dist(x, B)
+< \epsilon\}$. We will show
+\begin{equation}\label{L18:eq:key}
+\vol(B_\epsilon \cap B_2^n) \ge 1 - \frac{e^{-2n\delta(\epsilon)}}{\vol(B)} .
+\end{equation}
+This implies the theorem:
+\begin{equation}\label{L18:eq:chain}
+\vol(A_{2\epsilon}) > \vol(B_\epsilon \cap B_2^n)
+\ge 1 - \frac{e^{-2n\delta(\added{\epsilon})}}{\vol(B)}
+\ge 1 - \frac{2e^{-n\epsilon^2/\added{4}}}{\vol(A)} .
+\end{equation}
+\added{The first inequality comes from projecting radially onto the sphere.
+A point within $\epsilon$ of $B$ projects to a point within about
+$2\epsilon$ of $A$, since the points of $B$ have norm at least $\frac12$
+(\cref{L18:rem:radial} has the precise constant). The last inequality uses
+$\delta(\epsilon) \ge \epsilon^2/8$ and $\vol(B) = (1 - 2^{-n})\vol(A) \ge
+\vol(A)/2$, since $B$ is the part of the cone over $A$ between radii
+$\frac12$ and $1$. Replacing $\epsilon$ by $\epsilon/2$ in
+\eqref{L18:eq:chain} gives \eqref{L17:eq:approx-iso}.}
+
+It remains to prove \eqref{L18:eq:key}. Let
+\[
+C = \{x \in B_2^n : \dist(x, B) \ge \epsilon\},
+\]
+so that $B_\epsilon \cap B_2^n = B_2^n \setminus C$. If $b \in B$ and $c \in C$,
+then $\norm{b} \le 1$, $\norm{c} \le 1$ and $\norm{b - c} \ge \epsilon$, so
+\[
+\Bigl\lVert \frac{b + c}{2} \Bigr\rVert \le 1 - \delta(\epsilon).
+\]
+\added{The definition of $\delta$ uses unit vectors, but the
+parallelogram-law computation after \eqref{L17:eq:modulus-bound} works just as well for
+vectors in the ball: $\norm{b + c}^2 = 2\norm{b}^2 + 2\norm{c}^2 - \norm{b -
+c}^2 \le 4 - \epsilon^2$, and $\delta(\epsilon) = 1 - \sqrt{1 -
+\epsilon^2/4}$ for $\epsilon \le 2$.} Hence
+\[
+\added{\tfrac12}(B + C) \subseteq (1 - \delta(\epsilon)) B_2^n
+\quad\Longrightarrow\quad
+\vol\bigl(\added{\tfrac12}(B + C)\bigr)^{1/n} \le 1 - \delta(\epsilon).
+\]
+By the Brunn--Minkowski inequality and then the inequality between the
+arithmetic and geometric means,
+\[
+1 - \delta(\epsilon) \ge \vol\bigl(\added{\tfrac12}(B + C)\bigr)^{1/n}
+\ge \added{\tfrac12}\vol(B)^{1/n} + \added{\tfrac12}\vol(C)^{1/n}
+\ge \bigl(\vol(B)\vol(C)\bigr)^{1/(2n)} .
+\]
+Raising to the power $2n$,
+\[
+\vol(C) \le \frac{(1 - \delta(\epsilon))^{2n}}{\vol(B)}
+\le \frac{e^{-2n\delta(\epsilon)}}{\vol(B)} ,
+\]
+using $1 - u \le e^{-u}$. Finally,
+\[
+\vol(B_\epsilon \cap B_2^n) = 1 - \vol(C) \ge 1 - \frac{e^{-2n\delta(\epsilon)}}{\vol(B)} ,
+\]
+which is \eqref{L18:eq:key}.
+\end{proof}
+
+\begin{remark}\label{L18:rem:radial}
+\added{The first inequality in \eqref{L18:eq:chain} uses two facts. The
+normalized volume of a cone $\{s a' : a' \in A',\ 0 < s \le 1\}$ equals
+$\vol(A')$, and every point $x \in B_\epsilon \cap B_2^n$ projects radially
+into a neighborhood of $A$. How big a neighborhood? Let $\epsilon < \frac12$
+and $\norm{x - sa} < \epsilon$ with $a \in A$, $s \ge \frac12$. Then $x \ne
+0$, and the angle $\theta$ between $x$ and $a$ satisfies $s\sin\theta <
+\epsilon$, so $\sin\theta < 2\epsilon$. The chordal distance from
+$x/\norm{x}$ to $a$ is $2\sin(\theta/2) = \sin\theta/\cos(\theta/2) <
+2\epsilon/\cos(\theta/2)$. This is $2\epsilon(1 + O(\epsilon^2))$, and at
+most $2\sqrt2\,\epsilon$, but not exactly $2\epsilon$. So this route, done
+exactly, gives a slightly worse constant than $16$.}
+
+\added{The theorem as stated is still true. Applying the same
+Brunn--Minkowski argument to full cones avoids the radial step. Let
+$\widetilde A = \{s a : a \in A,\ 0 \le s \le 1\}$ and $\widetilde D = \{r b :
+b \in S^{n-1} \setminus A_\epsilon,\ 0 \le r \le 1\}$, so $\vol(\widetilde A)
+= \vol(A)$ and $\vol(\widetilde D) = 1 - \vol(A_\epsilon)$. For $a \in A$ and
+$b \notin A_\epsilon$ we have $\ip{a}{b} = 1 - \norm{a - b}^2/2 \le 1 -
+\epsilon^2/2$. The function $(s, r) \mapsto \norm{sa + rb}^2 = s^2 + r^2 +
+2sr\ip{a}{b}$ is convex on $[0,1]^2$, so it is at most its largest value at a
+corner, $\max(1, 4 - \epsilon^2)$. So for $0 < \epsilon \le 2$ we get
+$\frac12(\widetilde A + \widetilde D) \subseteq (1 - \epsilon^2/8) B_2^n$.
+The computation in the proof then gives $\vol(A)(1 - \vol(A_\epsilon)) \le
+(1 - \epsilon^2/8)^{2n} \le e^{-n\epsilon^2/4}$, that is,
+$\vol(A_\epsilon) \ge 1 - e^{-n\epsilon^2/4}/\vol(A)$. This is stronger than
+\eqref{L17:eq:approx-iso}. For $\epsilon > 2$ and nonempty $A$,
+$A_\epsilon$ is the whole sphere.}
+\end{remark}

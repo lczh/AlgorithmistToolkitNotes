@@ -1,0 +1,201 @@
+\section{Subgradient Descent}\label{sec:subgradient}
+
+Not all convex functions are differentiable. This section replaces the
+gradient by a subgradient, analyzes the resulting subgradient descent for
+Lipschitz convex functions, compares the three convergence rates obtained so
+far, and sketches how matching lower bounds are proved.
+
+\subsection{Subgradients and the algorithm}\label{L21:sec:subgradient}
+
+What if $f$ is convex (and, say, $L$-Lipschitz) but not differentiable? The
+main property of the gradient $g$ that we used is that
+$f(y) \ge f(x) + \ip{g}{y - x}$ for all $y$. So we simply define a
+\emph{subgradient} to be a vector $g$ with this property.
+
+\begin{definition}[Subgradient]\label{L21:def:subgradient}
+A vector $g$ is a \emph{subgradient} of $f$ at $x$, written
+$g \in \partial f(x)$, if
+\begin{equation}\label{L21:eq:subgradient}
+  f(y) \ge f(x) + \ip{g}{y - x} \qquad \forall y .
+\end{equation}
+\end{definition}
+
+\begin{algorithm}[Subgradient descent]\label{L21:alg:subgradient}
+Use any subgradient in place of the gradient:
+\begin{equation}\label{L21:eq:subgradient-step}
+  x_{k+1} = x_k - \eta g_k, \qquad g_k \in \partial f(x_k).
+\end{equation}
+\end{algorithm}
+
+This creates new difficulties.
+\begin{itemize}
+  \item The (sub)gradient could change very quickly, and give a good
+    approximation of $f$ only in a very small neighborhood.
+  \item If we fix $\eta$ in advance (as opposed to, say, choosing it by a line
+    search), we do not even know that $f(x_{k+1}) < f(x_k)$.
+  \item So we need to change the algorithm slightly: return the best point
+    encountered. That is, return $x_i$ where $i = \argmin_j f(x_j)$, and write
+    $f_{\mathrm{best}} = f(x_i)$ for the value at this point.
+  \item But if $f$ does not always improve, how should we keep track of
+    progress?
+\end{itemize}
+The answer, and the analysis of subgradient descent, are in
+\cref{L22:sec:subgradient}.
+
+\begin{remark}[Where the worse rate comes from]\label{L21:rem:nonsmooth}
+We will need to be more careful with step sizes, and we will get a worse
+convergence rate in this case. People sometimes attribute this to $f$ not
+being differentiable. We think this is the wrong viewpoint.
+\begin{itemize}
+  \item One can modify $f$ infinitesimally to make it differentiable as many
+    times as one wants, and then subgradients are just gradients at
+    (arbitrarily) nearby points.
+  \item So the convergence should be the same as for gradient descent on this
+    smoothed $f$.
+  \item The worse behavior comes from assuming nothing about how quickly the
+    gradients can change: we assume that $f$ is Lipschitz, but not that it is
+    smooth (that is, that its gradient is Lipschitz).
+\end{itemize}
+\end{remark}
+
+\subsection{Analysis of subgradient descent}\label{L22:sec:subgradient}
+
+\begin{claim}\label{L22:clm:subgradient}
+If $f$ is $L$-Lipschitz, then running subgradient descent with step length
+$\eta_k = \eta = \frac{R}{L\sqrt t}$ for all $k$, for $t$ steps, returns $x$
+such that
+\[
+  f(x) - f_* = f_{\mathrm{best}} - f_* \le \frac{RL}{\sqrt t},
+  \qquad\text{where } R = \min_{x_* \in X_*}\norm{x_0 - x_*} .
+\]
+\end{claim}
+
+Note that the definitions of $R$ and $L$ differ from the smooth case
+(\cref{L21:clm:smooth}): here $L$ bounds the function's rate of change rather than
+its gradient's, and $R$ is the distance from the starting point to the set of
+minimizers rather than a maximum over a sublevel set.
+
+\paragraph{Idea.} For notational simplicity we assume that there is a unique
+optimum $x_*$. If there is a larger set $X_*$ of optima, the analysis goes
+through essentially unchanged if we take $x_*$ to be the closest point of
+$X_*$ at each step. We track the distance $\norm{x_k - x_*}$ instead of the
+function value. The subgradient condition \eqref{L21:eq:subgradient} with
+$y = x_*$ says
+\begin{equation}\label{L22:eq:subgradient-ip}
+  f(x_k) - f_* \le \ip{\added{g_k}}{x_k - x_*} .
+\end{equation}
+So \added{if} $f(x_k) > f_*$, we at least know that an infinitesimal step in
+the direction of $\added{-g_k}$ decreases the distance to
+$\added{x_*}$. And since
+$\norm{g_k} \le L$, a large $f(x_k) - f_*$ forces a large inner product in
+\eqref{L22:eq:subgradient-ip}, which should (roughly) mean large progress in
+distance.
+
+\begin{proof}[Proof of \cref{L22:clm:subgradient}]
+More precisely, by \eqref{L22:eq:subgradient-ip},
+\begin{align*}
+  \norm{x_{k+1} - x_*}^2
+  &= \norm{x_k - \eta g_k - \added{x_*}}^2
+   = \norm{(x_k - x_*) - \eta g_k}^2 \\
+  &= \norm{x_k - x_*}^2 - 2\eta\ip{g_k}{x_k - x_*} + \eta^2\norm{g_k}^2 \\
+  &\le \norm{x_k - x_*}^2 - 2\eta\bigl(f(x_k) - f_*\bigr)
+     + \eta^2\norm{g_k}^2 .
+\end{align*}
+We can rewrite this as
+\begin{equation}\label{L22:eq:one-step}
+  \norm{x_k - x_*}^2 - \norm{x_{k+1} - x_*}^2
+  \ge 2\eta\bigl(f(x_k) - f_*\bigr) - \eta^2\norm{g_k}^2 .
+\end{equation}
+To first order in $\eta$, the progress in $\norm{x_k - x_*}^2$ is
+proportional to $f(x_k) - f_*$; the second-order term $\eta^2\norm{g_k}^2$
+penalizes us if we take too large a step. So as long as $\eta$ is not too
+big, there cannot be too many steps where $f$ is far from $f_*$. (A good way
+to get intuition is to pretend that we know $f_*$ and to think of projecting
+onto the corresponding separating hyperplane for $X_*$.) Summing
+\eqref{L22:eq:one-step} over $k = 0, \dots, t-1$, and
+using $f(x_k) \ge f_{\mathrm{best}}$ and $\norm{g_k} \le L$
+(\cref{L22:rem:lipschitz-subgradient}),
+\begin{align*}
+  \norm{x_0 - x_*}^2 - \norm{x_t - x_*}^2
+  &\ge \sum_{k=0}^{t-1}\Bigl(2\eta\bigl(f(x_k) - f_*\bigr)
+       - \eta^2\norm{g_k}^2\Bigr) \\
+  &= 2\eta\sum_{k=0}^{t-1}\bigl(f(x_k) - f_*\bigr)
+     - \eta^2\sum_{k=0}^{t-1}\norm{g_k}^2 \\
+  &\ge 2\eta t\bigl(f_{\mathrm{best}} - f_*\bigr) - \eta^2 t\added{L^2} .
+\end{align*}
+Rearranging, and using $\norm{x_t - x_*}^2 \ge 0$, gives
+\[
+  f_{\mathrm{best}} - f_*
+  \le \frac{\norm{x_0 - x_*}^2 + \eta^2 t L^2}{2\eta t}
+  = \frac{\norm{x_0 - x_*}^2}{2\eta t} + \frac{\eta L^2}{2}
+  \le \frac{1}{\eta}\,\frac{R^2}{2t} + \eta\,\frac{L^2}{2} .
+\]
+Choosing $\eta = \frac{R}{L\sqrt t}$ balances the two terms and gives
+$f_{\mathrm{best}} - f_* \le LR/\sqrt t$, as claimed.
+\end{proof}
+
+\begin{remark}[Lipschitz constants of convex functions]\label{L22:rem:lipschitz-subgradient}
+\added{The bound $\norm{g} \le L$ for $g \in \partial f(x)$ follows from the
+Lipschitz condition: if $g \ne 0$, take $y = x + g/\norm{g}$ in
+\eqref{L21:eq:subgradient}; then
+$\norm{g} = \ip{g}{y - x} \le f(y) - f(x) \le L\norm{y - x} = L$ (in
+$\ell_2$).}
+\end{remark}
+
+\subsection{Interpreting the bounds, and lower bounds}\label{L22:sec:interpreting}
+
+If we want $f(x) - f_* \le \epsilon$, how does the number of steps grow?
+\added{Treating $R$ (and, in the last case, the initial error) as fixed,}
+the bounds of \cref{L21:clm:smooth,L21:clm:smooth-sc,L22:clm:subgradient}
+give:
+\begin{itemize}
+  \item \textbf{$L$-Lipschitz (non-smooth):}
+    $\#\text{steps} \propto \dfrac{L^2}{\epsilon^2}$;
+  \item \textbf{$L$-smooth (not strongly convex):}
+    $\#\text{steps} \propto \dfrac{L}{\epsilon}$;
+  \item \textbf{$L$-smooth, $\mu$-strongly convex:}
+    $\#\text{steps} \propto \dfrac{L}{\mu}\log\dfrac{1}{\epsilon}
+    \eqqcolon \kappa\log\dfrac1\epsilon$.
+\end{itemize}
+
+\paragraph{Idea for how to prove lower bounds.}
+\begin{itemize}
+  \item Suppose we have any algorithm such that the $k$th iterate
+    $\added{x_k}$ lies in the span of $x_0$ and the subgradients
+    $g_0, \dots, g_{k-1}$ returned by the oracle in the previous
+    iterations.
+  \item Set up examples in which you can control this span. The standard
+    examples make $x_k \in \spn(\chi_1, \dots, \chi_k)$, that is, one new
+    coordinate per iteration.
+  \item Show that any solution supported on this span has large $f$.
+\end{itemize}
+
+\begin{example}[The Lipschitz bound is asymptotically tight]\label{L22:ex:lipschitz-lower}
+The function
+\[
+  f(x) = \frac{\alpha}{2}\norm{x}_2^2 + \beta\max_{i \le t} x_i,
+  \qquad \alpha = \frac{L}{R}\,\frac{1}{1 + \sqrt t}, \quad
+  \beta = L\,\frac{\sqrt t}{1 + \sqrt t},
+\]
+shows that the $L$-Lipschitz bound of \cref{L22:clm:subgradient} is
+asymptotically tight. \proofomitted\ 
+\added{The example is used on the ball $\norm{x}_2 \le R$, with $x_0 = 0$;
+$f$ is $L$-Lipschitz on this ball but not on all of $\R^n$. Its minimizer has
+$x_*(i) = -R/\sqrt t$ for $i \le t$, and $f_* = -\frac{RL}{2(1+\sqrt t)}$.
+Every point supported on the first $k < t$ coordinates has
+$\max_{i \le t} x_i \ge 0$, so $f(x) - f_* \ge \frac{RL}{2(1+\sqrt t)}$.
+The upper bound $\frac{RL}{\sqrt t}$ of \cref{L22:clm:subgradient} is larger
+only by the factor $2(1 + 1/\sqrt t)$, which tends to~$2$.}
+\end{example}
+
+One can also construct examples based on the Laplacian of the path graph
+(we omit the details) that give
+\begin{itemize}
+  \item $L$-smooth functions that need
+    $\Theta\bigl(\sqrt{L/\epsilon}\bigr)$ iterations;
+  \item $L$-smooth, $\mu$-strongly convex functions that need
+    $\Theta\bigl(\sqrt\kappa\log\frac1\epsilon\bigr)$ iterations.
+\end{itemize}
+There is a gap between these lower bounds and the upper bounds above for
+smooth functions. \Cref{sec:accelerated} shows that the algorithms can be
+improved to match these lower bounds.

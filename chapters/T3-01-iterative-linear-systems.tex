@@ -1,0 +1,570 @@
+This chapter is about iterative methods: algorithms that improve a current
+guess step by step, using only cheap operations such as multiplying a vector
+by a matrix or evaluating a gradient. \Cref{sec:iterative,sec:cg,sec:preconditioning}
+solve linear systems this way. \Cref{sec:gd,sec:subgradient,sec:general-norms,sec:ftrl,sec:accelerated}
+minimize general convex functions, given an oracle for their gradients or
+subgradients. In both settings the number of iterations is governed by a
+condition number $\kappa$, and the best methods need about $\sqrt\kappa$
+iterations rather than $\kappa$.
+
+\section{Iterative Methods for Linear Systems}\label{sec:iterative}
+
+The problem is to solve a linear system $Ax = b$. For the large sparse
+systems that arise in practice, inverting $A$ or factoring it is too slow and
+uses too much memory, while multiplying a vector by $A$ is cheap. Iterative
+methods use only such multiplications. We first turn the linear problem into
+the problem of minimizing a quadratic function, then study steepest descent
+and its simpler cousin, Richardson iteration, whose number of iterations
+grows linearly with the condition number $\kappa$ of $A$. Viewing each
+iterate as a polynomial in $A$ applied to $b$ shows that Chebyshev
+polynomials do much better, with about $\sqrt\kappa$ iterations, and
+suggests looking for the best iterate in each \emph{Krylov subspace}. This
+leads to the conjugate gradient method of \cref{sec:cg}.
+
+In this section and the next two, $x_*$ is the solution of $Ax = b$, the
+iterates are $x_k$, the residual is $r_k = b - Ax_k$, and the error is
+$e_k = x_k - x_*$.
+
+\subsection{Why iterative methods}\label{L19:sec:why}
+
+How do you solve the matrix equation $Ax = b$?
+\begin{itemize}
+  \item \textbf{Standard answer:} multiply both sides by $A^{-1}$. This can
+    be slow and memory-intensive and can have precision issues. Real
+    problems tend to be sparse, but inverses are not.
+  \item \textbf{A better answer, sometimes:} Gaussian elimination
+    (LU factorization) and back-substitution. This is a good idea if your
+    problem is dense and unstructured, but problems are rarely dense and
+    unstructured.
+  \item \textbf{Often a better answer for sparse or structured systems:}
+    iterative methods.
+\end{itemize}
+
+In this section and in \cref{sec:cg}, all matrices are symmetric $n \times n$
+matrices that are positive definite (and thus nondegenerate). We can reduce
+any nondegenerate square linear system $Ax = b$ to this case by solving
+$A^\top A x = A^\top b$. If $A$ is sparse, $A^\top A$ may not be, but we can
+compute $A^\top A x$ with two sparse matrix-vector multiplications.
+
+\subsection{Turning a linear problem into a quadratic one}\label{L19:sec:quadratic}
+
+Let
+\begin{equation}\label{L19:eq:f}
+f(x) = \frac12 x^\top A x - b^\top x + c
+\end{equation}
+At what vector $x$ is $f$ minimized? The gradient is
+\[
+\nabla f(x) = \frac12 (A + A^\top) x - b .
+\]
+If $A$ is symmetric this equals $Ax - b$, so $\nabla f(x) = 0$ exactly when
+$Ax = b$. So minimizing $f$ gives us the solution if $A$ is \emph{symmetric
+and positive definite}. \added{For symmetric $A$ with $Ax_* = b$,
+expanding $f$ around $x_*$ gives
+\begin{equation}\label{L19:eq:f-centered}
+f(x) = f(x_*) + \frac12 (x - x_*)^\top A (x - x_*),
+\end{equation}
+and for positive definite $A$ the last term is positive unless $x = x_*$.}
+
+What happens if $A$ is unsymmetric? Symmetric and negative definite?
+Symmetric and neither positive nor negative definite? Let us look at some
+pictures, for the example
+\begin{equation}\label{L19:eq:example}
+A = \begin{pmatrix} 3 & 2 \\ 2 & 6 \end{pmatrix}, \qquad
+b = \begin{pmatrix} 2 \\ -8 \end{pmatrix}, \qquad
+c = 0, \qquad x_* = \begin{pmatrix} 2 \\ -2 \end{pmatrix}.
+\end{equation}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6.2cm, height=6.2cm, axis lines=middle,
+  xmin=-4.5, xmax=6.8, ymin=-6.5, ymax=4.5,
+  xlabel={$x_1$}, ylabel={$x_2$},
+  xtick={-4,2,4,6}, ytick={-6,-4,-2,4},
+  extra x ticks={-2}, extra x tick style={xticklabel style={anchor=south}},
+  extra y ticks={2}, extra y tick style={yticklabel style={anchor=west, xshift=3pt}},
+  tick label style={font=\scriptsize}, clip=false]
+  \addplot[thick, domain=-1.5:4.5] {(2-3*x)/2}
+    node[pos=1, right, font=\scriptsize] {$3x_1 + 2x_2 = 2$};
+  \addplot[thick, domain=-4:6] {(-8-2*x)/6}
+    node[pos=1, right, font=\scriptsize] {$2x_1 + 6x_2 = -8$};
+  \addplot[only marks, mark=*, mark size=1.5pt] coordinates {(2,-2)};
+\end{axis}
+\end{tikzpicture}
+\caption{The two-dimensional system \eqref{L19:eq:example}: each equation
+is a line, and the solution $x_* = (2,-2)$ is their intersection.}
+\label{L19:fig:system}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=7.5cm, view={-35}{30},
+  xlabel={$x_1$}, ylabel={$x_2$}, zlabel={$f(x)$},
+  tick label style={font=\scriptsize},
+  colormap={bw}{gray(0cm)=(0.45); gray(1cm)=(0.95)}]
+  \addplot3[surf, domain=-4:6, y domain=-6:4, samples=21,
+    faceted color=black!60] {1.5*x^2 + 2*x*y + 3*y^2 - 2*x + 8*y};
+\end{axis}
+\end{tikzpicture}
+\caption{Graph of the quadratic form $f(x) = \frac12 x^\top A x - b^\top x
++ c$ for \eqref{L19:eq:example}. The minimum point of this surface is the
+solution to $Ax = b$.}\label{L19:fig:surface}
+\end{figure}
+
+What are the eigenvectors of $A$? By \eqref{L19:eq:f-centered}, each contour
+of $f$ is an ellipse centered at $x_*$, and \added{its axes point along the
+eigenvectors of $A$. Here the eigenvalues are $2$ and $7$, with eigenvectors
+$(2,-1)$ and $(1,2)$. The ellipse is longer along the eigenvector of the
+smaller eigenvalue.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.38cm, y=0.38cm]
+  \begin{scope}
+    \clip (-4,-6) rectangle (6,4);
+    \foreach \a in {0.6,1.2,...,9}
+      \draw[gray, rotate around={-26.565:(2,-2)}] (2,-2) ellipse
+        ({\a} and {0.5345*\a});
+  \end{scope}
+  \draw[->] (-4,0) -- (6.6,0) node[right] {$x_1$};
+  \draw[->] (0,-6) -- (0,4.6) node[above] {$x_2$};
+  \foreach \t in {-4,-2,2,4,6}
+    \draw (\t,0.15) -- (\t,-0.15) node[below, font=\tiny] {$\t$};
+  \foreach \t in {-6,-4,-2,2,4}
+    \draw (0.15,\t) -- (-0.15,\t) node[left, font=\tiny] {$\t$};
+  \draw[->, very thick] (2,-2) -- ++(-1.789,0.894);
+  \draw[->, very thick] (2,-2) -- ++(0.894,1.789);
+  \fill (2,-2) circle (2pt);
+\end{tikzpicture}
+\caption{Contours of the quadratic form; each ellipse has constant $f(x)$.
+The arrows point along the eigenvectors of $A$.}\label{L19:fig:contours}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.38cm, y=0.38cm, >=stealth]
+  \foreach \x in {-3.5,-2.5,...,5.5}
+    \foreach \y in {-5.5,-4.5,...,3.5}
+      \draw[->] (\x,\y) -- ++({0.025*(3*\x+2*\y-2)},{0.025*(2*\x+6*\y+8)});
+  \draw[->, gray] (-4,0) -- (6.6,0) node[right, black] {$x_1$};
+  \draw[->, gray] (0,-6) -- (0,4.6) node[above, black] {$x_2$};
+\end{tikzpicture}
+\caption{The gradient $\nabla f(x) = Ax - b$ of the quadratic form. At every
+$x$, the gradient points in the direction of steepest increase of $f(x)$,
+and is orthogonal to the contour lines.}\label{L19:fig:gradient}
+\end{figure}
+
+\Cref{L19:fig:four-forms} answers the questions above for symmetric
+matrices. If $A$ is positive definite, $f$ is a bowl with a unique minimum.
+If $A$ is negative definite, the bowl is upside down\added{, and the
+solution of $Ax = b$ is the maximum of $f$}. If $A$ is positive
+semidefinite and singular, $f$ has a whole line of minima \added{(when
+$Ax = b$ is solvable)}. If $A$ is indefinite, the solution is a saddle
+point\added{, so minimizing $f$ does not find it}. \added{If $A$ is not
+symmetric, the formula for the gradient
+shows that $f$ only sees the symmetric part $\frac12(A + A^\top)$, so
+minimizing $f$ solves $\frac12(A + A^\top)x = b$ rather than $Ax = b$.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=5.2cm, view={-35}{30}, title={(a) positive definite},
+  xlabel={$x_1$}, ylabel={$x_2$}, zlabel={$f(x)$}, ticks=none,
+  colormap={bw}{gray(0cm)=(0.45); gray(1cm)=(0.95)}]
+  \addplot3[surf, domain=-2:2, y domain=-2:2, samples=13,
+    faceted color=black!60] {x^2 + y^2};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[width=5.2cm, view={-35}{30}, title={(b) negative definite},
+  xlabel={$x_1$}, ylabel={$x_2$}, zlabel={$f(x)$}, ticks=none,
+  colormap={bw}{gray(0cm)=(0.45); gray(1cm)=(0.95)}]
+  \addplot3[surf, domain=-2:2, y domain=-2:2, samples=13,
+    faceted color=black!60] {-x^2 - y^2};
+\end{axis}
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}
+\begin{axis}[width=5.2cm, view={-35}{30},
+  title={(c) singular: line of minima},
+  xlabel={$x_1$}, ylabel={$x_2$}, zlabel={$f(x)$}, ticks=none,
+  colormap={bw}{gray(0cm)=(0.45); gray(1cm)=(0.95)}]
+  \addplot3[surf, domain=-2:2, y domain=-2:2, samples=13,
+    faceted color=black!60] {(x - y)^2};
+\end{axis}
+\end{tikzpicture}\quad
+\begin{tikzpicture}
+\begin{axis}[width=5.2cm, view={-35}{30},
+  title={(d) indefinite: saddle point},
+  xlabel={$x_1$}, ylabel={$x_2$}, zlabel={$f(x)$}, ticks=none,
+  colormap={bw}{gray(0cm)=(0.45); gray(1cm)=(0.95)}]
+  \addplot3[surf, domain=-2:2, y domain=-2:2, samples=13,
+    faceted color=black!60] {x^2 - y^2};
+\end{axis}
+\end{tikzpicture}
+\caption{Quadratic forms of symmetric matrices that are (a) positive
+definite, (b) negative definite, (c) positive semidefinite and singular
+(Shewchuk~\cite{shewchuk1994introduction} calls this ``positive-indefinite''),
+with a line of minima, and
+(d) indefinite, with a saddle point. The example functions are chosen for
+illustration.}\label{L19:fig:four-forms}
+\end{figure}
+
+\subsection{Steepest descent}\label{L19:sec:steepest}
+
+How should we minimize the quadratic form $f$? A very natural approach is
+\emph{steepest descent}: find the direction of steepest decrease and take a
+step in that direction. Two obvious questions:
+\begin{itemize}
+  \item What direction is it? The negative gradient.
+  \item How big a step should we take? Use a line search.
+\end{itemize}
+
+From now on $A$ is symmetric positive definite and $c = 0$:
+$f(x) = \frac12 x^\top A x - b^\top x$. With the notation fixed at the start
+of the section, the residual is
+\[
+r_k = b - Ax_k = -Ae_k = -\nabla f(x_k),
+\]
+so the residual is the direction of steepest descent. The steepest descent
+step is
+\begin{equation}\label{L19:eq:sd-step}
+x_{k+1} = x_k - \alpha_k \nabla f(x_k) = x_k + \alpha_k r_k .
+\end{equation}
+We can solve for the optimal $\alpha_k$ and get
+\begin{equation}\label{L19:eq:sd-alpha}
+\alpha_k = \frac{r_k^\top r_k}{r_k^\top A r_k} .
+\end{equation}
+\added{To see this, note that $\frac{d}{d\alpha} f(x_k + \alpha r_k) =
+\nabla f(x_k + \alpha r_k)^\top r_k = -(r_k - \alpha A r_k)^\top r_k$, which
+vanishes exactly at \eqref{L19:eq:sd-alpha}. The same computation shows that
+at the chosen point the new gradient is orthogonal to the search direction:
+$r_{k+1}^\top r_k = 0$. This is the orthogonality visible in
+\cref{L19:fig:sd-step}.}
+
+\begin{algorithm}[Steepest descent, implementation note]\label{L19:alg:sd}
+Each iteration computes
+\[
+r_k = b - Ax_k, \qquad
+\alpha_k = \frac{r_k^\top r_k}{r_k^\top A r_k}, \qquad
+x_{k+1} = x_k + \alpha_k r_k .
+\]
+The time is dominated by two matrix-vector multiplications, $Ax_k$ and
+$Ar_k$. We can cut this to one (after the first iteration) by using
+\[
+r_{k+1} = r_k - \alpha_k A r_k
+\]
+\added{(expand $r_{k+1} = b - A(x_k + \alpha_k r_k)$)}, since
+$Ar_k$ is needed for $\alpha_k$ anyway. This can make roundoff errors
+accumulate, so we should periodically use the top equation $r_k = b - Ax_k$
+too.
+\end{algorithm}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.45cm, y=0.45cm]
+  \begin{scope}
+    \clip (-4,-6) rectangle (6,4);
+    \foreach \a in {0.6,1.2,...,9}
+      \draw[gray!70, rotate around={-26.565:(2,-2)}] (2,-2) ellipse
+        ({\a} and {0.5345*\a});
+    \draw[thick] (-4,-3.333) -- (6,3.333);
+  \end{scope}
+  \draw[->] (-4,0) -- (6.6,0) node[right] {$x_1$};
+  \draw[->] (0,-6) -- (0,4.6) node[above] {$x_2$};
+  \foreach \t in {-4,-2,2,4,6}
+    \draw (\t,0.15) -- (\t,-0.15)
+      node[below, font=\tiny, fill=white, inner sep=1pt] {$\t$};
+  \foreach \t in {-6,-4,-2,2,4}
+    \draw (0.15,\t) -- (-0.15,\t)
+      node[left, font=\tiny, fill=white, inner sep=1pt] {$\t$};
+  \draw[gray, dashed] (-2,-2) -- (2,-2)
+    node[pos=0.3, below=1pt, fill=white, inner sep=1pt] {\small $e_0$};
+  \fill (-2,-2) circle (2.5pt) node[left] {$x_0$};
+  \fill (2,-2) circle (2pt) node[right] {$x_*$};
+  \fill (0.08,-0.6133) circle (2.5pt);
+  \node[right] at (0.4,-0.95) {$x_1$};
+  \draw[->, very thick] (0.08,-0.6133) -- ++(1,-1.5);
+\end{tikzpicture}\qquad
+\begin{tikzpicture}
+\begin{axis}[width=5.6cm, height=5.6cm, axis lines=left,
+  xlabel={$\alpha$}, ylabel={$f(x_0 + \alpha r_0)$},
+  xmin=-0.05, xmax=0.45, ymin=-8, ymax=45,
+  tick label style={font=\scriptsize}]
+  \addplot[thick, domain=-0.05:0.45, samples=60] {14 - 208*x + 600*x^2};
+  \addplot[only marks, mark=*, mark size=1.5pt] coordinates {(0.1733,-4.027)};
+  \addplot[gray, dashed] coordinates {(-0.05,0) (0.45,0)};
+\end{axis}
+\end{tikzpicture}
+\caption{One step of steepest descent on \eqref{L19:eq:example} from
+$x_0 = (-2,-2)$. Left: the search line through $x_0$ in the direction of
+steepest descent $r_0 = (12, 8)$, and the error $e_0$. The line search stops
+at $x_1 \approx (0.08, -0.61)$, where the line is tangent to a contour, so
+the new gradient direction $r_1$ (arrow) is orthogonal to the old one.
+Right: $f$ along the search line is a parabola in $\alpha$, minimized at
+$\alpha_0 = 208/1200 \approx 0.173$. The parabola is where the surface of
+\cref{L19:fig:surface} meets the vertical plane through the search line.}\label{L19:fig:sd-step}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.38cm, y=0.38cm]
+  \begin{scope}
+    \clip (-4,-6) rectangle (6,4);
+    \foreach \a in {0.6,1.2,...,9}
+      \draw[gray!70, rotate around={-26.565:(2,-2)}] (2,-2) ellipse
+        ({\a} and {0.5345*\a});
+  \end{scope}
+  \draw[->] (-4,0) -- (6.6,0) node[right] {$x_1$};
+  \draw[->] (0,-6) -- (0,4.6) node[above] {$x_2$};
+  \foreach \t in {-4,-2,2,4,6}
+    \draw (\t,0.15) -- (\t,-0.15) node[below, font=\tiny] {$\t$};
+  \foreach \t in {-6,-4,-2,2,4}
+    \draw (0.15,\t) -- (-0.15,\t) node[left, font=\tiny] {$\t$};
+  \draw[thick] (-2,-2) -- (0.08,-0.6133) -- (1.0044,-2) -- (1.5221,-1.6549)
+    -- (1.7522,-2) -- (1.8811,-1.9141) -- (1.9383,-2) -- (1.9704,-1.9786);
+  \fill (-2,-2) circle (2.5pt) node[left] {$x_0$};
+  \node[right] at (2.1,-2.2) {$x_*$};
+\end{tikzpicture}
+\caption{The method of steepest descent on \eqref{L19:eq:example}: the
+iterates zigzag toward $x_*$, each step orthogonal to the previous
+one.}\label{L19:fig:sd-path}
+\end{figure}
+
+The running time is dictated by the condition number
+\[
+\kappa = \kappa(A) = \frac{\lambda_{\max}}{\lambda_{\min}}
+\]
+(see \cref{L19:fig:condition}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.3cm, y=0.3cm, font=\scriptsize]
+  \begin{scope}[shift={(0,0)}]
+    \begin{scope}
+      \clip (-5.5,-5.5) rectangle (5.5,5.5);
+      \foreach \a in {0.6,1.2,...,9.6}
+        \draw[gray!60] (0,0) ellipse ({0.2582*\a} and {\a});
+    \end{scope}
+    \draw[->] (-5.5,0) -- (6,0) node[right] {$v_1$};
+    \draw[->] (0,-5.5) -- (0,6) node[above] {$v_2$};
+    \draw[thick] (4.800,1.000) -- (-0.001,0.933) -- (0.012,0.003);
+    \fill (4.800,1.000) circle (3pt);
+    \node[align=center] at (0,9.2) {Large condition number\\ close to largest eigenvector};
+    \node at (0,-6.6) {converges in a few steps};
+  \end{scope}
+  \begin{scope}[shift={(16,0)}]
+    \begin{scope}
+      \clip (-5.5,-5.5) rectangle (5.5,5.5);
+      \foreach \a in {0.6,1.2,...,9.6}
+        \draw[gray!60] (0,0) ellipse ({0.2582*\a} and {\a});
+    \end{scope}
+    \draw[->] (-5.5,0) -- (6,0) node[right] {$v_1$};
+    \draw[->] (0,-5.5) -- (0,6) node[above] {$v_2$};
+    \draw[thick] (0.333,5.000) -- (-0.292,4.375) -- (0.255,3.828) -- (-0.223,3.350) -- (0.195,2.931) -- (-0.171,2.565) -- (0.150,2.244) -- (-0.131,1.963) -- (0.115,1.718) -- (-0.100,1.503) -- (0.088,1.315) -- (-0.077,1.151) -- (0.067,1.007) -- (-0.059,0.881) -- (0.051,0.771) -- (-0.045,0.675) -- (0.039,0.590) -- (-0.034,0.517) -- (0.030,0.452) -- (-0.026,0.395) -- (0.023,0.346) -- (-0.020,0.303) -- (0.018,0.265) -- (-0.015,0.232) -- (0.014,0.203) -- (-0.012,0.177) -- (0.010,0.155) -- (-0.009,0.136) -- (0.008,0.119) -- (-0.007,0.104) -- (0.006,0.091) -- (-0.005,0.080) -- (0.005,0.070) -- (-0.004,0.061) -- (0.004,0.053) -- (-0.003,0.047) -- (0.003,0.041) -- (-0.002,0.036);
+    \fill (0.333,5.000) circle (3pt);
+    \node[align=center] at (0,9.2) {Large condition number\\ close to smallest eigenvector};
+    \node at (0,-6.6) {slow zigzag};
+  \end{scope}
+  \begin{scope}[shift={(0,-19)}]
+    \begin{scope}
+      \clip (-5.5,-5.5) rectangle (5.5,5.5);
+      \foreach \a in {0.6,1.2,...,9.6}
+        \draw[gray!60] (0,0) ellipse ({0.7906*\a} and {\a});
+    \end{scope}
+    \draw[->] (-5.5,0) -- (6,0) node[right] {$v_1$};
+    \draw[->] (0,-5.5) -- (0,6) node[above] {$v_2$};
+    \draw[thick] (4.800,1.000) -- (-0.030,0.371) -- (0.018,0.004);
+    \fill (4.800,1.000) circle (3pt);
+    \node[align=center] at (0,9.2) {Small condition number\\ close to largest eigenvector};
+    \node at (0,-6.6) {converges in a few steps};
+  \end{scope}
+  \begin{scope}[shift={(16,-19)}]
+    \begin{scope}
+      \clip (-5.5,-5.5) rectangle (5.5,5.5);
+      \foreach \a in {0.6,1.2,...,9.6}
+        \draw[gray!60] (0,0) ellipse ({0.7906*\a} and {\a});
+    \end{scope}
+    \draw[->] (-5.5,0) -- (6,0) node[right] {$v_1$};
+    \draw[->] (0,-5.5) -- (0,6) node[above] {$v_2$};
+    \draw[thick] (0.300,5.000) -- (-0.177,0.027) -- (0.001,0.010);
+    \fill (0.300,5.000) circle (3pt);
+    \node[align=center] at (0,9.2) {Small condition number\\ close to smallest eigenvector};
+    \node at (0,-6.6) {converges in a few steps};
+  \end{scope}
+\end{tikzpicture}
+\caption{Running time is dictated by the condition number $\kappa$.
+Steepest descent for $f(x) = \frac12 x^\top A x$ with $A$ diagonal, drawn in
+the coordinates of the eigenvectors $v_1$ (largest eigenvalue) and $v_2$
+(smallest eigenvalue); the dot is the starting point. Top row: large
+condition number (here $\kappa = 15$, very elongated contours). Bottom row:
+small condition number (here $\kappa = 1.6$). Left column: the starting
+error is close to the eigenvector of the largest eigenvalue; right column:
+close to the eigenvector of the smallest eigenvalue. Only the top right case
+zigzags for a long time. The values of $\kappa$ and the starting points are
+chosen for illustration.}
+\label{L19:fig:condition}
+\end{figure}
+
+\subsection{Analyzing steepest descent: Richardson iteration}\label{L19:sec:richardson}
+
+We analyze a slightly simpler algorithm with the same asymptotic convergence
+rate (we do not prove this), \emph{first-order Richardson
+iteration}. Instead of doing a line search, it uses a fixed step length
+$\alpha$:
+\begin{equation}\label{L19:eq:richardson}
+x_{k+1} = x_k + \alpha r_k = x_k + \alpha(b - Ax_k) = (I - \alpha A)x_k + \alpha b .
+\end{equation}
+If $x_*$ is the actual solution and $e_k = x_k - x_*$, then $\alpha A x_* =
+\alpha b$, so
+\[
+e_{k+1} = (I - \alpha A)x_k + \alpha b - x_*
+= (I - \alpha A)x_k + \alpha A x_* - x_*
+= (I - \alpha A)(x_k - x_*) = (I - \alpha A)e_k .
+\]
+So
+\begin{equation}\label{L19:eq:richardson-error}
+e_k = (I - \alpha A)^k e_0
+\qquad\text{and}\qquad
+r_k = -Ae_k = (I - \alpha A)^k r_0 .
+\end{equation}
+If we use $x_0 = 0$, then $r_0 = b$, and
+\[
+\norm{r_k} \le \norm{(I - \alpha A)^k}\,\norm{b} .
+\]
+If $A$ has eigenvalues $\lambda_1, \dots, \lambda_n \in [\lambda_{\min},
+\lambda_{\max}]$, this gives
+\begin{equation}\label{L19:eq:richardson-bound}
+\norm{r_k} \le \max_j \abs{1 - \alpha\lambda_j}^k\,\norm{b} .
+\end{equation}
+This is best when $\abs{1 - \alpha\lambda_{\min}} = \abs{1 -
+\alpha\lambda_{\max}}$, that is, when $\alpha = 2/(\lambda_{\min} +
+\lambda_{\max})$, which gives
+\begin{equation}\label{L19:eq:richardson-rate}
+\max_j \abs{1 - \alpha\lambda_j} = 1 - \frac{2\lambda_{\min}}{\lambda_{\max}
++ \lambda_{\min}} = 1 - \frac{2}{\kappa + 1},
+\qquad \kappa = \frac{\lambda_{\max}}{\lambda_{\min}} .
+\end{equation}
+So the number of iterations needed grows linearly in the \emph{condition
+number} $\kappa$. \added{We have $(1 - \frac{2}{\kappa+1})^k \le
+e^{-2k/(\kappa+1)}$, so $k \ge \frac{\kappa+1}{2}\ln\frac1\epsilon$
+iterations give $\norm{r_k} \le \epsilon\norm{b}$.}
+
+\subsection{Why you already did this in calculus class}\label{L19:sec:calculus}
+
+Nothing depends on the basis, so let our matrix be diagonal. For simplicity
+we show the $2 \times 2$ case, with eigenvalues $\lambda_1, \lambda_2$. With
+$x_0 = 0$, the algorithm \eqref{L19:eq:richardson} gives
+\[
+x_k = \Bigl[\sum_{i=0}^{k-1} \alpha (I - \alpha A)^i\Bigr] b,
+\qquad
+r_k = (I - \alpha A)^k b
+\]
+\added{(unroll the recursion $x_{k+1} = (I - \alpha A)x_k + \alpha b$)}.
+Let
+\begin{equation}\label{L19:eq:taylor-poly}
+p_k^{(\alpha)}(y) = \sum_{i=0}^{k-1} \alpha (1 - \alpha y)^i
+= \sum_{i=0}^{k-1} \alpha^{i+1}\Bigl(\frac1\alpha - y\Bigr)^i,
+\qquad\text{so that}\qquad x_k = p_k^{(\alpha)}(A)\, b .
+\end{equation}
+In the diagonal case,
+\[
+x_k = \begin{pmatrix} p_k^{(\alpha)}(\lambda_1) & 0 \\ 0 & p_k^{(\alpha)}(\lambda_2)
+\end{pmatrix} \begin{pmatrix} b_1 \\ b_2 \end{pmatrix}
+= \begin{pmatrix} p_k^{(\alpha)}(\lambda_1) b_1 \\ p_k^{(\alpha)}(\lambda_2) b_2
+\end{pmatrix},
+\qquad
+r_k = \begin{pmatrix} (1 - \alpha\lambda_1)^k b_1 \\ (1 - \alpha\lambda_2)^k b_2
+\end{pmatrix}.
+\]
+So $p_k^{(\alpha)}$ is the first $k$ terms of the Taylor series for $1/y$ at
+$1/\alpha$, and the entries of $r_k$ are the error terms.
+\added{To see this, note that $\frac1y = \frac{\alpha}{1 - (1 - \alpha y)} =
+\sum_{i \ge 0} \alpha(1 - \alpha y)^i$ is the Taylor expansion of $1/y$ around
+$y = 1/\alpha$, valid for $\abs{1 - \alpha y} < 1$. The exact solution has
+entries $b_j/\lambda_j$, and the truncation leaves $b_j/\lambda_j -
+p_k^{(\alpha)}(\lambda_j) b_j = (1 - \alpha\lambda_j)^k b_j/\lambda_j$.
+Multiplying by $\lambda_j$ gives the residual entries.}
+
+\subsection{Better polynomials: Chebyshev iteration}\label{L19:sec:better}
+
+Suppose all eigenvalues of $A$ are in the interval $S = [\lambda_{\min},
+\lambda_{\max}]$. We can replace the Taylor series with any polynomial:
+\[
+x_k = p_k(A)\, b, \qquad
+x_* - x_k = x_* - p_k(A) b = x_* - p_k(A) A x_* = q_k(A)\, x_*,
+\]
+where $q_k(y) = 1 - y\,p_k(y)$. We want a polynomial $q$ of degree $k$ with
+$q(0) = 1$ that is small on $S$; equivalently, $p_k(y) \approx 1/y$ on $S$.
+We already found such polynomials (more or less) in \cref{L08:sec:magic}:
+variants of Chebyshev polynomials, which can do much better
+than Taylor series. They give the error bound
+\begin{equation}\label{L19:eq:chebyshev-bound}
+\norm{e_k}_A \le 2\Bigl(\frac{\sqrt\kappa - 1}{\sqrt\kappa + 1}\Bigr)^k
+\norm{e_0}_A
+= 2\Bigl(1 - \frac{2}{\sqrt\kappa \added{{}+ 1}}\Bigr)^k \norm{e_0}_A ,
+\end{equation}
+where $\norm{x}_A = \sqrt{x^\top A x}$. Compare Richardson iteration: with the
+step size of \eqref{L19:eq:richardson-rate}, \eqref{L19:eq:richardson-error}
+gives $\norm{e_k}_A \le (1 - \frac{2}{\kappa+1})^k \norm{e_0}_A$ in the same
+norm.
+
+\added{To get \eqref{L19:eq:chebyshev-bound} from \cref{L08:sec:chebyshev}, start with
+$x_0 = 0$, so $e_0 = -x_*$ and $e_k = q_k(A)e_0$. Write $e_0 = \sum_j \xi_j
+v_j$ in an orthonormal eigenbasis of $A$. Then
+\[
+\norm{q_k(A)e_0}_A^2 = \sum_j \lambda_j q_k(\lambda_j)^2 \xi_j^2 \le
+\max_{\lambda \in S} q_k(\lambda)^2\, \norm{e_0}_A^2 .
+\]
+Now take
+\[
+q_k(y) = \frac{T_k(\ell(y))}{T_k(\ell(0))}, \qquad
+\ell(y) = \frac{\lambda_{\max} + \lambda_{\min} - 2y}{\lambda_{\max} -
+\lambda_{\min}},
+\]
+where $T_k$ is the Chebyshev polynomial of degree $k$. Then $q_k(0) = 1$,
+and $\ell$ maps $S$ onto $[-1,1]$, where $\abs{T_k} \le 1$. Also $\ell(0) =
+\frac{\kappa+1}{\kappa-1}$, so
+\[
+\ell(0) + \sqrt{\ell(0)^2 - 1} = \frac{\kappa + 1 + 2\sqrt\kappa}{\kappa - 1}
+= \frac{\sqrt\kappa + 1}{\sqrt\kappa - 1} .
+\]
+Since $T_k(x) = \frac12\bigl[(x + \sqrt{x^2-1})^k + (x -
+\sqrt{x^2-1})^k\bigr]$, this gives $T_k(\ell(0)) \ge
+\frac12\bigl(\frac{\sqrt\kappa+1}{\sqrt\kappa-1}\bigr)^k$, and so $\max_S
+\abs{q_k} \le 2\bigl(\frac{\sqrt\kappa-1}{\sqrt\kappa+1}\bigr)^k$.}
+
+So the number of iterations now scales with the square root of $\kappa$,
+which is way better than steepest descent. Is this the best we can do?
+
+\subsection{Krylov subspace methods}\label{L19:sec:krylov}
+
+Let $f(x) = \frac12 x^\top A x - b^\top x$ for $A$ symmetric and positive
+definite, so that $\nabla f(x) = Ax - b = A(x - x_*)$, where $Ax_* = b$.
+Suppose we look at algorithms of the following form:
+\begin{itemize}
+  \item start with $x_0 = 0$;
+  \item set $x_k$ to be some linear combination of $b$, $x_i$, and $Ax_i$
+    for $i < k$.
+\end{itemize}
+Note that this includes $r_i = b - Ax_i$ and $\nabla f(x_i) = -r_i$, so it
+captures gradient descent and the Chebyshev algorithms. Such an algorithm
+produces $x_k$ in the $k$th \emph{Krylov subspace}
+\begin{equation}\label{L19:eq:krylov}
+\mathcal{K}_k = \spn(b, Ab, A^2 b, \dots, A^{k-1} b)
+= \{ p(A)\, b : \deg(p) \added{{}\le k - 1} \}.
+\end{equation}
+\added{This follows by induction on $k$, with $\mathcal{K}_0 = \{0\} \ni
+x_0$. If $x_i \in \mathcal{K}_i \subseteq \mathcal{K}_{k-1}$ for all $i < k$,
+then $Ax_i \in \mathcal{K}_k$. Also $b \in \mathcal{K}_1 \subseteq
+\mathcal{K}_k$, so $x_k \in \mathcal{K}_k$.}
+
+Our goal will be to find the ``best'' algorithm of this form with respect to
+$f$, that is, we want
+\begin{equation}\label{L19:eq:best-krylov}
+x_k = \argmin_{x \in \mathcal{K}_k} f(x) .
+\end{equation}
+Looking for the best $x$ in each Krylov subspace leads to the conjugate
+gradient algorithm, the subject of \cref{sec:cg}.

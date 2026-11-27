@@ -1,0 +1,514 @@
+\section{John's Theorem}\label{sec:john}
+
+How well can an arbitrary convex body be approximated by an ellipsoid? After
+finding the right way to ask this (the Banach--Mazur distance), Fritz John's
+theorem gives the answer: within a factor $\sqrt n$ for origin-symmetric
+bodies and $n$ in general, and both bounds are tight. The ellipsoid that
+achieves this is the one of maximum volume inside the body. We write that
+ellipsoid as the solution of a convex program and show that the conditions
+of John's theorem are the first-order optimality conditions of that program.
+From them we derive the ``rounding'' statement
+$E \subseteq K \subseteq \sqrt n\, E$ for symmetric bodies.
+
+\subsection{How far can a convex body be from a ball?}\label{L13:sec:how-far}
+
+The high-level question is: how well can we approximate an arbitrary convex
+body $C$ by a Euclidean ball? What is the right way to ask this?
+
+\emph{Version 1.} What is the least $t$ such that
+$aB_2^n \subseteq C \subseteq taB_2^n$ for some $a > 0$? This is not a great
+definition: there are convex bodies, even in $\R^2$, for which $t$ has to be
+arbitrarily large.
+
+\begin{exercise}\label{L13:ex:version1}
+Give an example.
+\end{exercise}
+
+\emph{Better version.} What is the least $t$ such that
+$E \subseteq C \subseteq tE$ for some ellipsoid $E$? This motivates the
+following general definition.
+
+\begin{definition}[Banach--Mazur distance]\label{L13:def:banach-mazur}
+The \emph{Banach--Mazur distance} $d(K, L)$ between convex bodies $K$ and $L$
+is the least positive $d$ for which there is a linear image $\tilde L$ of $L$
+such that $\tilde L \subseteq K \subseteq d\tilde L$.
+\end{definition}
+
+In this section $L$ denotes a convex body, not a Laplacian. It is easy to see
+that $d$ is symmetric. \added{If $\tilde L = TL \subseteq K \subseteq
+d\,TL$, then $\frac1d T^{-1}K \subseteq L \subseteq T^{-1}K$, so the linear
+image $\tilde K = \frac1d T^{-1} K$ of $K$ satisfies $\tilde K \subseteq L
+\subseteq d\tilde K$.} Note that the distance is multiplicative, not additive:
+for example $d(K, K) = 1$, not $0$. We would need to take a logarithm to get a
+metric.
+
+\begin{remark}\label{L13:rem:affine}
+\added{For bodies that are not origin-symmetric, such as the triangle in
+\cref{L13:fig:banach-mazur}, the definition is meant with affine images
+(a linear map followed by a translation). Then $d\tilde L$ is the dilation of
+$\tilde L$ by the factor $d$ about its center. Otherwise the answer would
+depend on where the origin sits inside $K$. For origin-symmetric bodies,
+linear images suffice.}
+\end{remark}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.75]
+  \begin{scope}[cm={1.5,-0.45,0.35,0.6,(0,0)}]
+    \draw[thick] (90:2) -- (210:2) -- (330:2) -- cycle;
+  \end{scope}
+  \node at (0.1,0.05) {$K$};
+  \draw[thick] (4,0) circle (0.9);
+  \node at (4,0) {$L$};
+  \draw[->, very thick, gray] (5.3,0) -- (6.5,0);
+  \begin{scope}[xshift=9.5cm, cm={1.5,-0.45,0.35,0.6,(0,0)}]
+    \draw[thick] (90:2) -- (210:2) -- (330:2) -- cycle;
+    \draw[thick] (0,0) circle (1);
+    \draw[thick] (0,0) circle (2);
+  \end{scope}
+  \node at (9.5,0) {$\tilde L$};
+  \node at (11.72,-0.13) {$K$};
+  \node at (12.2,0.7) {$d\tilde L$};
+\end{tikzpicture}
+\caption{The Banach--Mazur distance between a triangle $K$ and a disk $L$:
+an ellipse $\tilde L$ (a linear image of $L$, centered at the centroid of
+$K$) with $\tilde L \subseteq K \subseteq d\tilde L$. Here $d = 2$.}
+\label{L13:fig:banach-mazur}
+\end{figure}
+
+\subsection{Fritz John's theorem}\label{L13:sec:john}
+
+\begin{theorem}[John]\label{L13:thm:john}
+For any $n$-dimensional, origin-symmetric convex body $K$,
+\[
+  d(K, B_2^n) \le \sqrt n .
+\]
+For a general (not necessarily origin-symmetric) convex body $K$,
+\[
+  d(K, B_2^n) \le n .
+\]
+\end{theorem}
+
+We will prove the symmetric case (\cref{L14:sec:kkt,L14:sec:rounding}). The proof of the general
+case is similar but slightly messier, and we will not give it.
+
+Phrased another way, the theorem says that we can find an ellipsoid $E$ with
+\[
+  E \subseteq K \subseteq \sqrt n\, E .
+\]
+Which ellipsoid should we use to get this bound? The answer used by the
+proof: the ellipsoid of maximal volume inside $K$.
+
+\subsubsection{The bounds are tight}\label{L13:sec:tight}
+
+The extremal examples are the cube and the simplex; \cref{L13:fig:tight}
+shows them in two dimensions.
+
+\begin{example}[the cube; $\sqrt n$ is tight]\label{L13:ex:cube}
+Let $K = [-1,1]^n$. One can check that the best ellipsoids are balls centered at the origin. The largest inscribed
+ball has radius $1$, since the centers of the facets are at $\pm\chi_i$. To
+contain $[-1,1]^n$, a ball centered at the origin needs radius $\sqrt n$,
+since the corners $(\pm1, \dots, \pm1)$ have norm $\sqrt n$. So the ratio is
+exactly $\sqrt n$.
+\end{example}
+
+\begin{example}[the simplex; $n$ is tight]\label{L13:ex:simplex}
+Represent the regular $n$-dimensional simplex as $\conv(\chi_1, \dots,
+\chi_{n+1})$, which lies in $\R^{n+1} \cap \{\sum_i x_i = 1\}$. One can check
+that the best ellipsoids are balls centered at
+$p = \bigl(\frac{1}{n+1}, \dots, \frac{1}{n+1}\bigr)$. The middles of the
+facets, for example $q = \bigl(\frac1n, \dots, \frac1n, 0\bigr)$, have
+\[
+  \norm{q - p} = \sqrt{\frac{1}{n(n+1)}} ,
+\]
+while the corners have
+\[
+  \norm{\chi_i - p} = \sqrt{\frac{n}{n+1}} .
+\]
+\added{The ratio of the two radii is
+$\sqrt{n/(n+1)} \big/ \sqrt{1/(n(n+1))} = \sqrt{n^2} = n$.}
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \begin{scope}
+    \draw[thick, fill=gray!15] (-1,-1) rectangle (1,1);
+    \draw (0,0) circle (1);
+    \draw[dashed] (0,0) circle ({sqrt(2)});
+    \fill (0,0) circle (1pt);
+    \node at (0,-1.85) {cube, $n = 2$: ratio $\sqrt 2$};
+  \end{scope}
+  \begin{scope}[xshift=5.5cm]
+    \draw[thick, fill=gray!15] (90:1.6) -- (210:1.6) -- (330:1.6) -- cycle;
+    \draw (0,0) circle (0.8);
+    \draw[dashed] (0,0) circle (1.6);
+    \fill (0,0) circle (1pt);
+    \node at (0,-1.85) {simplex, $n = 2$: ratio $2$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Two-dimensional versions of the extremal examples: the largest
+inscribed ball (solid) and the smallest enclosing ball with the same center
+(dashed).}
+\label{L13:fig:tight}
+\end{figure}
+
+\subsubsection{Characterizing the maximum-volume ellipsoid}
+\label{L13:sec:characterization}
+
+We will give the following characterization of the maximum-volume inscribed
+ellipsoid.
+
+\begin{theorem}[John]\label{L13:thm:john-characterization}
+$K$ contains a unique ellipsoid of maximal volume. It is $B_2^n$ if and only
+if:
+\begin{enumerate}
+  \item $B_2^n \subseteq K$, and
+  \item there are unit vectors $u_1, \dots, u_m$ on the boundary of $K$ and
+    positive numbers $c_1, \dots, c_m$ such that
+    \begin{equation}\label{L13:eq:john-conditions}
+      \begin{gathered}
+        \sum_{i=1}^m c_i u_i = 0 , \\
+        \added{\sum_{i=1}^m c_i \ip{x}{u_i}^2 = \norm{x}^2 \ \ \forall x}
+        \iff
+        \sum_{i=1}^m c_i u_i u_i^\top = I_n .
+      \end{gathered}
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\added{The two forms of the second equation in \eqref{L13:eq:john-conditions}
+are equivalent, since a symmetric matrix is determined by its quadratic form
+and $\sum_i c_i \ip{x}{u_i}^2 = x^\top \bigl(\sum_i c_i u_i u_i^\top\bigr) x$.}
+
+We will show (\cref{L14:sec:rounding}) that these conditions imply
+$E \subseteq K \subseteq nE$, and $E \subseteq K \subseteq \sqrt n\, E$ if
+$K$ is origin-symmetric, where $E = B_2^n$ is the maximum-volume ellipsoid.
+
+What do the conditions mean?
+\begin{itemize}
+  \item The sphere touches the boundary of $K$ in a lot of places.
+  \item The touching points can be weighted so that their center of mass is
+    the origin and their inertia tensor is $I_n$.
+  \item The touching points do not all lie ``on one side of the sphere'' or
+    ``near a proper vector subspace''.
+\end{itemize}
+\Cref{L13:fig:john-conditions} shows some examples.
+Let $U_i = u_i u_i^\top$. If we think geometrically about the space of
+ellipsoids as a space of matrices, $\R^{n^2}$, the second condition says that
+$I_n/n$ is in the convex hull of the $U_i$. \added{Taking the trace of
+$\sum_i c_i u_i u_i^\top = I_n$ gives $\sum_i c_i \norm{u_i}^2 = \sum_i c_i =
+n$, so $I_n/n = \sum_i (c_i/n)\, U_i$ is a convex combination.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.8]
+  \begin{scope}
+    \draw[thick] (-1,-1) rectangle (1,1);
+    \draw (0,0) circle (1);
+    \draw[dashed] (0,0) -- (1,0) node[right] {\small $\chi_1$};
+    \draw[dashed] (0,0) -- (0,1) node[above] {\small $\chi_2$};
+    \node at (0,-2.5) {good};
+  \end{scope}
+  \begin{scope}[xshift=4.2cm]
+    \draw[gray, densely dotted] (-1,-2.0) -- (-1,2.0);
+    \draw[gray, densely dotted] ($(60:1)+(150:2.4)$) -- ($(60:1)+(-30:1.6)$);
+    \draw[gray, densely dotted] ($(-60:1)+(-150:2.4)$) -- ($(-60:1)+(30:1.6)$);
+    \draw[thick] (-1,-1.25) -- (-1,1.25) -- (-0.55,1.472)
+      -- (1.35,0.375) -- (1.35,-0.375) -- (-0.55,-1.472) -- cycle;
+    \draw (0,0) circle (1);
+    \draw[dashed] (0,0) -- (180:1);
+    \draw[dashed] (0,0) -- (60:1);
+    \draw[dashed] (0,0) -- (-60:1);
+    \node at (0,-2.5) {good};
+  \end{scope}
+  \begin{scope}[xshift=8.6cm]
+    \draw[thick, rotate=35] (-1.25,-1.25) rectangle (1.25,1.25);
+    \coordinate (c) at ({0.6364*cos(-10)},{0.6364*sin(-10)});
+    \draw (c) circle (0.8);
+    \fill ($(c)+(35:0.8)$) circle (1.3pt);
+    \fill ($(c)+(-55:0.8)$) circle (1.3pt);
+    \node[align=center] at (0,-2.5) {violates first\\[-2pt] condition};
+  \end{scope}
+  \begin{scope}[xshift=13.9cm]
+    \draw[thick] (-3,0) -- (0,1.2) -- (3,0) -- (0,-1.2) -- cycle;
+    \draw (0,0) circle ({3*1.2/sqrt(3*3+1.2*1.2)});
+    \draw[dashed] (0,0) ellipse ({3/sqrt(2)} and {1.2/sqrt(2)});
+    \node[align=center] at (0,-2.5) {violates second\\[-2pt] condition};
+  \end{scope}
+\end{tikzpicture}
+\caption{The conditions of \cref{L13:thm:john-characterization}. Left two: the unit circle is the maximum-area ellipse,
+with the touching points spread around it. Third: the circle lies inside
+$K$ but touches $\partial K$ only on one side (marked points). Right: the
+circle touches the rhombus only near the vertical axis, and the dashed
+ellipse inside the rhombus has larger area. \added{Here ``first condition''
+and ``second condition'' mean the two equations of condition~2, since the
+circle in the third picture does lie inside $K$. In the third picture no positive
+weights make $\sum_i c_i u_i = 0$, and a larger circle fits in $K$. In the
+fourth, $\sum_i c_i u_i = 0$ can hold but $\sum_i c_i u_i u_i^\top = I_2$
+cannot.}}
+\label{L13:fig:john-conditions}
+\end{figure}
+
+\subsection{The maximum-volume ellipsoid as an optimization problem}\label{L13:sec:proof-idea}
+
+The idea is to write the maximum-volume ellipsoid as the solution of an
+optimization problem; the theorem is then just the first-order optimality
+conditions obeyed by the solution. For simplicity, assume that $K$ is
+origin-symmetric.
+
+It is easy to see that then the maximum-volume ellipsoid $E$ is centered at
+the origin. \added{If $E = c + E_0$, with $E_0$ centered at the origin, lies in $K$,
+then so does $-E = -c + E_0$, by symmetry. By convexity so does
+$\frac12 E + \frac12(-E) = E_0$, which has the same volume. So a
+maximum-volume ellipsoid centered at the origin exists, and by the uniqueness
+part of \cref{L13:thm:john-characterization}, $E = E_0$.} So for some
+\added{positive definite} $M$ we can write
+\[
+  E = \{x \mid x^\top M^{-1} x \le 1\}.
+\]
+Then $E = M^{1/2} B_2^n$, and
+\[
+  \vol(E) = \det(M)^{1/2} \vol(B_2^n).
+\]
+So we want the $M$ with maximal $\det(M)$ subject to $E \subseteq K$.
+\begin{itemize}
+  \item To get a convex program, we will minimize $-\log\det(M)$.
+  \item $E \subseteq K \iff K^* \subseteq E^* = \{x \mid x^\top M x \le
+    1\}$.
+\end{itemize}
+\added{The second point combines three facts. Polarity reverses inclusion: if
+$A \subseteq B$ then $B^* \subseteq A^*$, since the conditions defining $A^*$
+are among those defining $B^*$. Applying this to
+$K^* \subseteq E^*$ and using $K^{**} = K$, $E^{**} = E$
+(\cref{L13:thm:bipolar}) gives the converse. Finally, for $E = M^{1/2}B_2^n$
+we have $\sup_{y \in E}\ip{x}{y} = \sup_{\norm{z} \le 1}
+\ip{M^{1/2}x}{z} = \norm{M^{1/2}x}$, so $E^* = \{x : x^\top M x \le 1\}$.}
+
+We will prove the theorem when $K$ is a polytope. It is not too hard to show
+that this implies the general case, but we will not do that step. Let
+\[
+  K = \{x \in \R^n \mid a_i^\top x \le 1,\ i = 1, \dots, k\}.
+\]
+Then $K^* = \conv(a_i)$, so
+\[
+  K^* \subseteq E^* \iff a_i \in E^* \ \forall i \iff a_i^\top M a_i \le 1
+  \ \forall i .
+\]
+\added{By \cref{L13:claim:definitions-match}, $\conv(a_i)^* = K$. Taking
+polars and using \cref{L13:thm:bipolar} gives
+$K^* = \conv(a_i)^{**} = \conv(a_i)$. The second equivalence holds since
+$E^*$ is convex: it contains $\conv(a_i)$ exactly when it contains every
+$a_i$.}
+So we can write the optimization problem as
+\begin{equation}\label{L13:eq:john-program}
+  \min_{\added{M \succ 0}} \ -\log\det(M)
+  \qquad\text{s.t.}\quad a_i^\top M a_i \le 1 \ \ \forall i .
+\end{equation}
+\added{(Allowing $M \succeq 0$ gives the same program, since
+$-\log\det M = +\infty$ for singular $M$.)}
+
+\subsection{The optimality conditions}\label{L14:sec:kkt}
+
+It remains to find the optimality conditions of
+\eqref{L13:eq:john-program}. Think of this program as a convex optimization
+problem in $\R^{n^2}$, the space of $n \times n$ matrices. The dot product in
+$\R^{n^2}$ is
+\[
+  A \bullet B = \sum_{i,j} A_{ij} B_{ij} = \tr(A^\top B).
+\]
+Let $A_i = a_i a_i^\top$. Then
+\[
+  a_i^\top M a_i = \tr(a_i^\top M a_i) = \tr(a_i a_i^\top M) = A_i \bullet M ,
+\]
+so the constraints of \eqref{L13:eq:john-program} are linear in $M$, and the
+problem becomes
+\begin{equation}\label{L14:eq:program-linear}
+  \min_{M \succ 0} \ g(M) \coloneqq -\log\det(M)
+  \qquad\text{s.t.}\quad A_i \bullet M \le 1 \ \ \forall i .
+\end{equation}
+At the optimum, $-\nabla g \in \operatorname{pos}(A_i)$, the cone generated by
+the $A_i$. That is,
+\begin{equation}\label{L14:eq:kkt}
+  -\nabla g = \sum_i c_i A_i , \qquad c_i \ge 0 ,
+\end{equation}
+with $c_i$ nonzero only at tight constraints, that is, for
+$i \in S \coloneqq \{i \mid A_i \bullet M = 1\}$. \added{These are the
+first-order (Karush--Kuhn--Tucker) optimality conditions for minimizing a
+differentiable convex function subject to linear inequality constraints. At
+the optimum, no direction that keeps the tight constraints satisfied can
+decrease $g$. By Farkas' lemma, this means that $-\nabla g$ is a nonnegative
+combination of the normals $A_i$ of the tight constraints.}
+
+\begin{lemma}\label{L14:lem:grad-logdet}
+For invertible $M$, $\nabla \det(M) = \det(M)\, M^{-\top}$, and hence
+$\nabla\bigl(-\log\det M\bigr) = -M^{-\top}$.
+\end{lemma}
+
+\begin{proof}
+Write $E_{ij}$ for the matrix with a single $1$ in position $(i,j)$. Then
+$\det(I + \epsilon E_{ij}) = 1 + \epsilon\delta_{ij}$, and therefore
+\[
+  \det(I + \epsilon B) \approx 1 + \epsilon\tr(B)
+\]
+up to terms of order $\epsilon^2$. \added{For $i \ne j$ the matrix
+$I + \epsilon E_{ij}$ is triangular with ones on the diagonal. For general
+$B$, expand $\det(I + \epsilon\sum_{i,j} B_{ij}E_{ij})$ by multilinearity in
+the rows. The terms of first order in $\epsilon$ come from changing a single
+row, so they add up to $\epsilon\sum_{i,j} B_{ij}\delta_{ij} =
+\epsilon\tr(B)$.}
+Hence, up to terms of order $\epsilon^2$,
+\begin{align*}
+  \det(M + \epsilon B)
+  &= \det(M)\det(I + \epsilon M^{-1}B)
+   \approx \det(M)\bigl(1 + \epsilon\tr(M^{-1}B)\bigr) \\
+  &= \det(M) + \epsilon\det(M)\tr(M^{-1}B)
+   = \det(M) + \epsilon\det(M)\, M^{-\top} \bullet B .
+\end{align*}
+So $\nabla\det(M) = \det(M)\, M^{-\top}$, and
+\[
+  \nabla\bigl(-\log\det M\bigr)
+  = -\frac{1}{\det M}\det(M)\, M^{-\top} = -M^{-\top} . \qedhere
+\]
+\end{proof}
+
+Combining \eqref{L14:eq:kkt} with \cref{L14:lem:grad-logdet}, the optimal
+$M$ satisfies
+\begin{equation}\label{L14:eq:optimal-M}
+  M^{-1} = M^{-\top} = \sum_{i \in S} c_i A_i = \sum_{i \in S} c_i a_i
+  a_i^\top .
+\end{equation}
+The optimum is the unique such $M$, because $-\log\det$ is strictly convex.
+
+The ellipse is $B_2^n$ exactly when the optimum is $M = I$. In that case
+\[
+  S = \{i \mid A_i \bullet I = 1\} = \{i \mid \tr(a_i a_i^\top) = 1\}
+    = \{i \mid a_i^\top a_i = 1\}.
+\]
+So the $a_i$ for $i \in S$ are unit vectors on the boundary of $K$, and by
+\eqref{L14:eq:optimal-M},
+\[
+  \sum_{i \in S} c_i a_i a_i^\top = I ,
+\]
+as claimed, with $u_i = a_i$ for $i \in S$. \added{Each such $a_i$ lies in
+$B_2^n \subseteq K$ and satisfies the $i$th constraint with equality, so it
+is on the boundary of $K$.}
+
+\begin{remark}\label{L14:rem:kkt-gaps}
+\added{Two more parts of \cref{L13:thm:john-characterization} need checking.
+First, the condition $\sum_i c_i u_i = 0$. For an origin-symmetric polytope
+the constraints come in pairs $\pm a_i$, and
+$a_i a_i^\top = (-a_i)(-a_i)^\top$, so we may split each weight $c_i$
+equally between $u_i$ and $-u_i$. The weighted vectors then cancel in pairs,
+and the matrix identity is unchanged. Second, the ``if'' direction. For a
+convex program the first-order conditions are also sufficient for
+optimality, so if $M = I$ is feasible and satisfies \eqref{L14:eq:kkt}, it is
+the optimum.}
+\end{remark}
+
+\subsection{Proof of the rounding result}\label{L14:sec:rounding}
+
+\begin{theorem}\label{L14:thm:rounding}
+Let $K$ be an origin-symmetric convex body. Then there is an ellipsoid $E$
+with
+\[
+  E \subseteq K \subseteq \sqrt n\, E .
+\]
+\end{theorem}
+
+\begin{proof}
+We show that the version of John's theorem in
+\cref{L13:thm:john-characterization}, with
+\[
+  \sum_{i=1}^m c_i u_i = 0, \qquad \sum_{i=1}^m c_i u_i u_i^\top = I,
+\]
+implies the claim. Change coordinates so that the John ellipsoid (the
+maximum-volume ellipsoid in $K$) is $B_2^n$. We will show that
+$K \subseteq \sqrt n\, B_2^n$.
+
+First, $\tr(u_i u_i^\top) = \norm{u_i}^2 = 1$, so taking the trace of
+$\sum_i c_i u_i u_i^\top = I$ gives
+\begin{equation}\label{L14:eq:sum-c}
+  \sum_{i=1}^m c_i = \tr(I) = n .
+\end{equation}
+If I give you unit vectors $u_i$ on $\partial K$, what is the largest convex
+body consistent with this fact? It is the polytope cut out by the tangent
+hyperplanes of the ball at the $u_i$ (\cref{L14:fig:rounding}):
+\[
+  x \in K \ \Rightarrow\ u_i^\top x \le 1 \quad \text{for }
+  \added{i = 1, \dots, m}.
+\]
+\added{Since $B_2^n \subseteq K$ and $u_i \in \partial K \cap \partial
+B_2^n$, a supporting hyperplane of $K$ at $u_i$ is also one of $B_2^n$ at
+$u_i$, and the only one is $\{x : u_i^\top x = 1\}$. Since $K$ is
+origin-symmetric, $-x \in K$ as well, so in fact
+$\abs{u_i^\top x} \le 1$.} Therefore, for $x \in K$,
+\[
+  \norm{x}^2 = x^\top \Bigl(\sum_{i=1}^m c_i u_i u_i^\top\Bigr) x
+  = \sum_{i=1}^m c_i \bigl(u_i^\top x\bigr)^2
+  \le \sum_{i=1}^m c_i = n ,
+\]
+using \eqref{L14:eq:sum-c}. So $K \subseteq \sqrt n\, B_2^n$.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1]
+  \draw[gray, thick] (-1,-2.3) -- (-1,2.3);
+  \draw[gray, thick] ($(60:1)+(150:2.6)$) -- ($(60:1)+(-30:1.8)$);
+  \draw[gray, thick] ($(-60:1)+(-150:2.6)$) -- ($(-60:1)+(30:1.8)$);
+  \draw[thick] (-1,-1.25) -- (-1,1.25) -- (-0.55,1.472) -- (1.35,0.375)
+    -- (1.35,-0.375) -- (-0.55,-1.472) -- cycle;
+  \draw[thick] (0,0) circle (1);
+  \draw[dashed] (0,0) -- (180:1);
+  \draw[dashed] (0,0) -- (60:1);
+  \draw[dashed] (0,0) -- (-60:1);
+  \foreach \a in {180,60,-60} \fill (\a:1) circle (1.5pt);
+  \node at (0.95,0.9) {$K$};
+\end{tikzpicture}
+\caption{Given that the unit ball lies in $K$ and touches $\partial K$ at the
+marked points $u_i$, the body $K$ must lie inside the polytope bounded by the
+tangent lines $\{u_i^\top x = 1\}$.}
+\label{L14:fig:rounding}
+\end{figure}
+
+\subsection{An alternative proof of the rounding result}\label{L14:sec:alt}
+
+As a side note, if you just want to prove the rounding result and do not also
+need to characterize $E$, there is another, possibly simpler, proof
+(\cref{L14:fig:alt}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.5]
+  \coordinate (C) at (0,0);
+  \coordinate (E) at (0.5,0);
+  \coordinate (P) at (4,0);
+  \draw[thick] (C) circle (1);
+  \draw[thick] (P) -- (0.25,{sqrt(15)/4});
+  \draw[thick] (P) -- (0.25,{-sqrt(15)/4});
+  \draw[thick] (E) ellipse (1.5 and 0.8);
+  \fill (C) circle (1.2pt) node[below right] {$C$};
+  \fill (E) circle (1.2pt) node[below right] {$E$};
+  \fill (P) circle (1.2pt) node[below] {$P$};
+  \draw[->] (C) -- (135:1) node[midway, above right] {$1$};
+  \draw[<->] (E) -- (0.5,0.8) node[midway, right] {$m$};
+  \draw[densely dotted] (-1,-0.38) -- (0.5,-0.38);
+  \node at (-0.25,-0.53) {$M$};
+  \draw[densely dotted] (0,0.25) -- (4,0.25);
+  \node at (2.5,0.1) {$S$};
+  \node at (2.6,0.75) {$L$};
+\end{tikzpicture}
+\caption{The picture for the alternative proof: the unit ball centered at $C$, a far point $P$ at distance $S$, the lines $L$
+from $P$ tangent to the ball, and an ellipsoid centered at $E$, with semi-axis
+$M$ along $CP$ and $m$ across it, inside the convex hull of the ball and $P$.}
+\label{L14:fig:alt}
+\end{figure}
+
+\added{The idea is the following. Suppose the unit ball centered at $C$ is
+the maximum-volume ellipsoid in $K$, and $K$ contains a point $P$ at
+distance $S$ from $C$. Then $K$ contains the convex hull of the ball and $P$
+(for symmetric $K$, also of $-P$). If $S$ is too large, this hull contains an
+ellipsoid of larger volume $M m^{n-1} > 1$, like the one centered at $E$,
+which is a contradiction. Making ``too large'' precise ($S > n$ in general,
+$S > \sqrt n$ for symmetric $K$) is a calculation with $M$, $m$ and $S$.} \proofomitted

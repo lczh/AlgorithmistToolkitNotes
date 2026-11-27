@@ -1,0 +1,36 @@
+% Figure L01:fig:airfoil: a generated finite-element mesh around a
+% two-element airfoil (main wing and flap), drawn with its own coordinates
+% and with the Laplacian eigenvectors (v2, v3).
+% Data: figures/data/L01-fig-airfoil-edges.dat, computed by
+% figures/gen/L01-fig-airfoil.py (1592 vertices, 4404 edges, all drawn).
+\begin{tikzpicture}
+  \pgfplotsset{
+    l01air/.style={
+      scale only axis,
+      width=0.396\linewidth, height=0.396\linewidth,
+      tick label style={font=\tiny},
+      title style={font=\scriptsize, yshift=-1.2ex},
+      every x tick scale label/.style={at={(1,0)}, anchor=north east,
+        yshift=-1.6ex, font=\tiny},
+      every y tick scale label/.style={at={(0,1)}, anchor=south east,
+        xshift=-1pt, font=\tiny},
+    },
+  }
+  \begin{axis}[l01air, name=geo,
+      xmin=-0.25e9, xmax=4.55e9, ymin=-0.25e9, ymax=4.55e9,
+      xtick={0,1e9,2e9,3e9,4e9}, ytick={0,1e9,2e9,3e9,4e9},
+      title={Handmade coordinates to illustrate graph}]
+    \addplot[gray!85!black, line width=0.15pt, unbounded coords=jump]
+      table[x=gx, y=gy] {figures/data/L01-fig-airfoil-edges.dat};
+  \end{axis}
+  \begin{axis}[l01air, at={(geo.outer east)}, anchor=outer west,
+      xshift=0.02\linewidth,
+      xmin=-0.05, xmax=0.04, ymin=-0.045, ymax=0.045,
+      xtick={-0.04,-0.02,0,0.02,0.04}, ytick={-0.04,-0.02,0,0.02,0.04},
+      scaled ticks=false,
+      tick label style={/pgf/number format/fixed},
+      title={$x$ coordinates $= v_2$, $y$ coordinates $= v_3$}]
+    \addplot[gray!85!black, line width=0.15pt, unbounded coords=jump]
+      table[x=sx, y=sy] {figures/data/L01-fig-airfoil-edges.dat};
+  \end{axis}
+\end{tikzpicture}

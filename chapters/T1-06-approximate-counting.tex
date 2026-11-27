@@ -1,0 +1,871 @@
+\section{Approximate Counting}\label{sec:counting}
+
+Many counting problems are hard to solve exactly but can be solved
+approximately by sampling: draw random elements of a set that contains the
+objects we want to count, and use the fraction of samples that are such
+objects. This section develops the idea. The Chernoff bound says how many
+samples we need, and it also shows when the naive method breaks down: when the
+objects are an exponentially small fraction of what we can sample from, or
+when we cannot sample uniformly at all. For the solutions of a DNF formula, a
+better choice of the set to sample from fixes the first problem. For the
+permanent of a dense $0$-$1$ matrix, that is, the number of perfect matchings
+of a dense bipartite graph, we need more: we count in stages, and we sample
+with a random walk whose mixing we control through its conductance, as in
+\cref{sec:random-walks}.
+
+\subsection{Monte Carlo methods}\label{L06:sec:mc}
+
+\paragraph{Everyone's favorite example.} Compute the number
+$\pi \approx 3.14$ by throwing darts at a dartboard
+(\cref{L06:fig:darts}, left). If you pick a point uniformly at random in the
+square $[-1,1]^2$, the probability that it lands in the unit circle is
+\[
+  \frac{\operatorname{area}(\text{circle})}{\operatorname{area}(\text{square})}
+  = \frac{\pi}{4}.
+\]
+Suppose you pick $N$ points in $[-1,1]^2$. (In this section $N$
+is a number of samples, not the normalized Laplacian.) Then
+$\E[\text{number in unit circle}] = N\pi/4$, so we return
+\[
+  \pi \approx \frac{4\cdot(\#\text{points in circle})}{N}.
+\]
+\textbf{Question:} how close will this be to the right answer?
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \begin{scope}
+    \fill[gray!15] (-1,-1) rectangle (1,1);
+    \draw[thick] (-1,-1) rectangle (1,1);
+    \fill[gray!30] (0,0) circle (1);
+    \draw[thick] (0,0) circle (1);
+  \end{scope}
+  \begin{scope}[xshift=4cm]
+    \fill[gray!15] (-1,-1) rectangle (1,1);
+    \draw[thick] (-1,-1) rectangle (1,1);
+    \draw[thick] (0,0.1) circle (0.1);
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: the dartboard for estimating $\pi$. Right: a big dartboard
+with a small circle, where almost every dart misses.}
+\label{L06:fig:darts}
+\end{figure}
+
+\subsubsection{Chernoff bounds}\label{L06:sec:chernoff}
+
+Suppose we have a random variable $r \in \{0,1\}$ with $\Pr(r = 0) = 1 - p$
+and $\Pr(r = 1) = p$. Draw $N$ independent samples $r_1, \dots, r_N$ and let
+$R = \sum_i r_i$. Then
+\[
+  \E[R] = \E\Bigl[\sum_i r_i\Bigr] = \sum_i \E[r_i] = Np .
+\]
+We say that \emph{$R$ $\eps$-approximates $\E[R]$} if
+\[
+  (1 - \eps)\E[R] \le R \le (1 + \eps)\E[R].
+\]
+So this is a multiplicative error measure.
+
+\begin{theorem}[one version of the Chernoff bound]\label{L06:thm:chernoff}
+The probability that $R$ fails to $\eps$-approximate $\E[R]$ obeys the bound
+\[
+  \Pr\bigl(\abs{R - \E[R]} \ge \eps\E[R]\bigr)
+  \le 2e^{-\Theta(1)\, N p \eps^2} = 2e^{-\Theta(1)\,\E[R]\,\eps^2}.
+\]
+\end{theorem}
+
+\proofomitted\ \added{Here $\Theta(1)$ stands for an absolute constant. For
+$0 < \eps \le 1$ one can take it to be $1/3$.}
+
+Some notes about this bound:
+\begin{itemize}
+  \item It is pretty near tight.
+  \item It needs independent trials; without independence it is no longer
+    true.
+  \item The error is multiplicative, not additive.
+  \item For fixed $\eps$, the failure probability falls off exponentially in
+    the number of trials. So if some number $N$ of trials gives failure
+    probability $0.5$, then $Nk$ trials give failure probability
+    $\frac{1}{2^k}$.
+  \item The bound
+    $\Pr(\abs{R - \E[R]} \ge \eps\E[R]) \le 2e^{-\Theta(1)\E[R]\eps^2}$
+    remains true if we only require the variables to lie in $[0,1]$ (or in
+    any fixed interval $[a,b]$).
+\end{itemize}
+
+Smaller $\eps$ requires more trials. To get an $\eps$-approximation with
+probability $1 - \delta$, we need
+\begin{equation}\label{L06:eq:samples}
+  N \ge \Theta\Bigl(\frac{\log(1/\delta)}{p\,\eps^2}\Bigr).
+\end{equation}
+In words: we need enough trials to get
+$\Theta\bigl(\log(1/\delta)/\eps^2\bigr)$ successes in expectation. It is easy
+to make $\delta$ smaller and harder to make $\eps$ smaller.
+
+\subsubsection{When do we run into trouble?}\label{L06:sec:trouble}
+
+\begin{itemize}
+  \item \emph{If we are bad at darts:} a big dartboard with a small circle
+    (\cref{L06:fig:darts}, right). If $p = 1/\text{exponential}$, we need
+    exponentially many trials to expect a constant number of successes.
+  \item \emph{If we have trouble throwing darts at all:} that is, if it is
+    hard to draw samples uniformly from the ambient space.
+\end{itemize}
+We will run into both problems, and develop some techniques for (sometimes)
+fixing them.
+
+\paragraph{A little terminology.}
+
+\begin{definition}\label{L06:def:fpras}
+An \emph{$(\eps,\delta)$ approximation scheme} for some quantity is an
+algorithm that computes an $\eps$-approximation of it with probability at
+least $1 - \delta$. A \emph{fully polynomial randomized approximation scheme
+(FPRAS)} is an $(\eps,\delta)$ approximation scheme that runs in time
+$\poly(n, \frac{1}{\eps}, \log\frac{1}{\delta})$, where $n$ is the size of the
+input.
+\end{definition}
+
+\subsection{Counting DNF solutions}\label{L06:sec:dnf}
+
+We have Boolean variables $x_1, \dots, x_n$. A \emph{literal} is an $x_i$ or
+its negation $\bar x_i$. Recall that a \emph{DNF formula} $F$ is a
+disjunction (OR) of conjunctive (AND) clauses,
+\[
+  F = C_1 \vee \dots \vee C_{\added{m}},
+\]
+where each $C_i$ is an AND of literals; for example,
+\[
+  F = (x_1 \wedge \bar x_3) \vee (x_2) \vee
+      (x_2 \added{\wedge} \bar x_1) \vee (x_3 \wedge x_4).
+\]
+It is easy to check whether a satisfying assignment exists. \added{A clause
+can be satisfied unless it contains both a variable and its negation, and $F$
+is satisfiable if and only if one of its clauses is.} It is really hard to
+count them exactly: the problem is \#P-hard, so at least as hard as
+NP-complete problems. We will see how to get, in polynomial time, an
+$\eps$-approximation with probability greater than $1 - \frac{1}{2^n}$, that
+is, an FPRAS.
+
+\paragraph{How not to do it.} The naive Monte Carlo algorithm repeats the
+following trial $N$ times: assign $0$ or $1$ to each $x_i$ uniformly at
+random, and check whether this is a satisfying assignment. If it gets $k$
+successes, it estimates
+\[
+  \#\text{solutions} \approx \frac{k}{N}\, 2^n .
+\]
+Why not? Because $\#\text{solutions}/2^n$ \emph{can be exponentially small}
+\added{(for example, $F = x_1 \wedge x_2 \wedge \dots \wedge x_n$ has one
+solution)}, and then by \eqref{L06:eq:samples} we need exponentially many
+trials.
+
+\paragraph{How to fix the problem.} Make a table whose rows are the $2^n$
+assignments and whose columns are the $m$ clauses, with a $1$ in row $a$,
+column $i$ when assignment $a$ satisfies clause $C_i$
+(\cref{L06:fig:dnf}, left). The number of solutions is the number of rows
+that contain a $1$. In each such row, color the first $1$ yellow, and color
+every other $1$ blue (in \cref{L06:fig:dnf} the blue entries are rewritten
+as $0$, to show that they are not counted). We want to count the yellow boxes, since
+there is exactly one per satisfying assignment.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.45cm,y=0.45cm]
+  \begin{scope}
+    \node at (2.5,1.1) {\small Clauses};
+    \node[rotate=90] at (-1.2,-5) {\small Assignments};
+    \foreach \r/\row in {1/{1,1,0,0,0},2/{0,0,0,0,0},3/{0,0,0,0,0},
+        4/{0,0,1,0,0},5/{0,1,0,1,1},6/{0,0,0,0,0},7/{0,0,0,0,0},
+        8/{1,1,0,1,1},9/{0,0,0,1,0},10/{0,0,0,0,1}}
+      \foreach \v [count=\c] in \row
+        \node[font=\footnotesize] at (\c-0.5,-\r+0.5) {\v};
+    \draw[step=0.45cm] (0,0) grid (5,-10);
+  \end{scope}
+  \draw[->,thick] (5.9,-5) -- (7.5,-5);
+  \begin{scope}[xshift=4.3cm]
+    \node at (2.5,1.1) {\small Clauses};
+    \node[rotate=90] at (-1.2,-5) {\small Assignments};
+    \foreach \r/\c in {1/1,4/3,5/2,8/1,9/4,10/5}
+      \fill[yellow!70] (\c-1,-\r+1) rectangle (\c,-\r);
+    \foreach \r/\c in {1/2,5/4,5/5,8/2,8/4,8/5}
+      \fill[blue!35] (\c-1,-\r+1) rectangle (\c,-\r);
+    \foreach \r/\row in {1/{1,0,0,0,0},2/{0,0,0,0,0},3/{0,0,0,0,0},
+        4/{0,0,1,0,0},5/{0,1,0,0,0},6/{0,0,0,0,0},7/{0,0,0,0,0},
+        8/{1,0,0,0,0},9/{0,0,0,1,0},10/{0,0,0,0,1}}
+      \foreach \v [count=\c] in \row
+        \node[font=\footnotesize] at (\c-0.5,-\r+0.5) {\v};
+    \draw[step=0.45cm] (0,0) grid (5,-10);
+  \end{scope}
+\end{tikzpicture}
+\caption{The assignment-by-clause table (a few of the $2^n$ rows). Left: a
+$1$ marks an assignment that satisfies a clause. Right: in each row the first
+$1$ is yellow; the other $1$s are blue and rewritten as $0$. The yellow boxes
+are in one-to-one correspondence with the satisfying assignments.}
+\label{L06:fig:dnf}
+\end{figure}
+
+We will:
+\begin{itemize}
+  \item sample uniformly from $X = \{\text{blue}\} \cup \{\text{yellow}\}$,
+    the set of all (assignment, clause) pairs where the assignment satisfies
+    the clause;
+  \item count the fraction of samples that are yellow;
+  \item multiply by $\abs{X}$.
+\end{itemize}
+Now the success probability is at least $\frac{1}{m}$, since each row has at
+most $m$ boxes in $X$ and exactly one of them is yellow (if any are in $X$).
+
+To sample, go by column instead of by row. If clause $i$ has $k_i$ variables
+in it, its column has $2^{n-k_i}$ satisfying assignments, and we know what
+they are: the $k_i$ variables are forced, and the others are free.
+\added{A clause containing both a variable and its negation has no
+satisfying assignments, and we can delete it first.} Hence
+\[
+  \abs{X} = \sum_i 2^{n - k_i}.
+\]
+So sample each column $i$ with probability proportional to $2^{n-k_i}$, then
+pick a uniformly random satisfying assignment of this clause, and check
+whether clause $i$ is the first clause this assignment satisfies (that is,
+whether the box is yellow).
+
+\added{The resulting pair is uniform on $X$. So the expected fraction of
+yellow samples is the number of solutions divided by $\abs{X}$, which is at
+least $1/m$. Multiplying the observed fraction by $\abs{X}$ gives an
+unbiased estimate of the number of solutions. By \eqref{L06:eq:samples} with
+$p \ge 1/m$, it is enough to take $N = \Theta(m \log(1/\delta)/\eps^2)$
+samples. With $\delta = 2^{-n}$ this is $\Theta(mn/\eps^2)$ samples, each
+taking polynomial time. So this is an FPRAS.}
+
+\subsection{The permanent}\label{L06:sec:permanent}
+
+\paragraph{The permanent.} The determinant of an $n\times n$ matrix
+$M = (m_{ij})$ can easily be computed in polynomial time:
+\[
+  \det(M) = \sum_{\sigma\in S_n} \sgn(\sigma) \prod_{i=1}^n m_{i,\sigma(i)} .
+\]
+We get the \emph{permanent} by dropping the
+signs:
+\[
+  \per(M) = \sum_{\sigma\in S_n} \prod_{i=1}^n m_{i,\sigma(i)} .
+\]
+The problem becomes much harder: computing the permanent is \#P-complete, so
+there is no polynomial-time algorithm unless P $=$ NP.
+
+\paragraph{0-1 permanents and matchings.} We are going to look at matrices
+$M$ all of whose entries are $0$ or $1$; this is still \#P-hard. Such a
+permanent has an interpretation as the number of perfect matchings in a
+bipartite graph: put the rows on one side and the columns on the other, with
+an edge from row $i$ to column $j$ when $m_{ij} = 1$
+(\cref{L06:fig:matching}). \added{A permutation $\sigma$ contributes $1$ to
+$\per(M)$ exactly when all the edges $(i, \sigma(i))$ are present, that is,
+when it describes a perfect matching, and $0$ otherwise.} This is the
+quantity we will try to approximate.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[vtx/.style={circle,draw,fill=white,inner sep=1.8pt}]
+  \foreach \i in {1,2,3} {
+    \node[vtx] (l\i) at (0,-\i) {};
+    \node[vtx] (r\i) at (1.6,-\i) {};
+  }
+  \foreach \i/\j in {1/1,2/2,3/2}
+    \draw (l\i) -- (r\j);
+  \foreach \i/\j in {1/2,2/1,3/3}
+    \draw[line width=2.2pt,gray] (l\i) -- (r\j);
+  \foreach \i in {1,2,3} {
+    \node[vtx] at (l\i) {};
+    \node[vtx] at (r\i) {};
+  }
+  \node at (5,-2) {$\begin{pmatrix}
+      1 & \boxed{1} & 0\\
+      \boxed{1} & 1 & 0\\
+      0 & 1 & \boxed{1}
+    \end{pmatrix}$};
+\end{tikzpicture}
+\caption{A $0$-$1$ matrix and its bipartite graph (rows on the left, columns
+on the right). The thick edges form a perfect matching, which corresponds to
+the boxed entries; this matrix has permanent~$2$.}
+\label{L06:fig:matching}
+\end{figure}
+
+\textbf{Surprising result:} although it is \#P-hard to compute the permanent
+of a $0$-$1$ matrix exactly, it has an FPRAS.
+
+\paragraph{A (very) little history.}
+\begin{itemize}
+  \item 1989: Jerrum and Sinclair~\cite{jerrum1989approximating} gave an FPRAS
+    for the permanent of
+    \emph{dense} graphs, those in which every vertex has degree at least
+    $n/2$. This case is still \#P-complete.
+  \item 2001: Jerrum, Sinclair and Vigoda~\cite{jerrum2001polynomial} gave one
+    for arbitrary graphs, and
+    thus for any matrix with nonnegative entries.
+\end{itemize}
+We will just do the dense case.
+
+\paragraph{What won't work.} No naive Monte Carlo algorithm will do: for
+example, guess a random permutation and see whether it gives a matching.
+Anything like this will require estimating exponentially small quantities,
+which by \cref{L06:sec:trouble} needs exponentially many trials.
+Instead we count in stages, writing the answer as a product of ratios that
+are each only polynomially large, so that each ratio can be estimated by
+sampling. To sample, we run a random walk on the set of matchings and show
+that it mixes in polynomially many steps by bounding its conductance
+(\cref{L06:sec:cheeger}). The conductance bound uses a general technique,
+\emph{canonical paths}.
+
+\subsection{Counting matchings in stages}\label{L07:sec:strategy}
+
+\paragraph{Setting.} From here on $G = (V, E)$ is a bipartite
+graph with $n$ vertices on each side, so that a perfect matching has $n$
+edges, and $\abs{E}$ is its number of edges. ``Dense'' means that every
+vertex of $G$ has degree at least $n/2$. A matching is denoted by $m$ (it is a
+set of edges of $G$, not a number of edges), and $u, v, w$ are vertices of
+$G$.
+
+We will look at all (possibly partial) matchings, not just perfect ones.
+
+\begin{definition}\label{L07:def:Mk}
+For $0 \le k \le n$, let $M_k$ be the set of matchings of $G$ of size $k$
+(that is, with exactly $k$ edges), and for $1 \le k \le n$ let
+\[
+  r_k = \frac{\abs{M_k}}{\abs{M_{k-1}}} .
+\]
+\end{definition}
+
+So $\abs{M_n} = \per(M)$ is the number we want, and \added{$\abs{M_1} =
+\abs{E}$ is easy to compute.} The plan is as follows.
+\begin{itemize}
+  \item Suppose we had a black box for sampling from $M_k \cup M_{k-1}$
+    uniformly at random, for any $k$.
+  \item Suppose also that $1/\alpha \le r_k \le \alpha$ for some $\alpha$ of
+    polynomial size.
+  \item Then we can estimate each $r_k$ within relative error $1 + 1/n^2$ with
+    very high probability.
+  \item Estimate the answer using the telescoping product
+    \begin{equation}\label{L07:eq:telescope}
+      \added{\abs{M_n}} = \added{\abs{M_1}} \cdot \prod_{i=2}^n r_i .
+    \end{equation}
+\end{itemize}
+
+\added{Why does the third step work? A uniform sample from
+$M_k \cup M_{k-1}$ lies in $M_k$ with probability
+\[
+  q_k = \frac{\abs{M_k}}{\abs{M_k} + \abs{M_{k-1}}} = \frac{r_k}{1 + r_k},
+\]
+and both $q_k$ and $1 - q_k = 1/(1 + r_k)$ are at least $1/(1+\alpha)$. So
+by the Chernoff bound (\cref{L06:thm:chernoff}), polynomially many samples estimate
+$q_k$ and $1 - q_k$ to within any inverse-polynomial relative error, with
+exponentially small failure probability. Then $r_k = q_k/(1 - q_k)$. If each
+of the $n-1$ ratios in \eqref{L07:eq:telescope} is within a factor
+$1 + 1/n^2$ of the truth, the product is within a factor
+$(1 + 1/n^2)^{n} \le e^{1/n} = 1 + O(1/n)$. Asking for relative error
+$1 + \eps/(2n)$ per ratio instead gives a factor at most
+$e^{\eps/2} \le 1 + \eps$ for $\eps \le 1$, which is what an FPRAS needs.}
+
+\subsubsection{Technical issues}\label{L07:sec:issues}
+
+The main question is how to sample from $M_k \cup M_{k-1}$. There are also
+some other issues.
+\begin{itemize}
+  \item We will actually only sample \emph{approximately} uniformly. This is
+    not a big deal, as long as we are close enough.
+  \item All of our approximations will have some probability of failure. We
+    just make all of these numbers really small. \added{There are only
+    polynomially many of them, so by the union bound the probability that
+    any one fails stays small.}
+  \item We do not know that there is a polynomial bound on the $r_k$. This
+    will be guaranteed by our density assumption (\cref{L07:sec:ratios}).
+\end{itemize}
+
+\subsection{Bounding the ratios}\label{L07:sec:ratios}
+
+\begin{theorem}\label{L07:thm:ratios}
+Let $G$ be a bipartite graph with minimum degree at least $n/2$. Then
+\[
+  \frac{1}{n^2} \le r_k \le n^2 \qquad\text{for all } k.
+\]
+\end{theorem}
+
+\begin{proof}[Proof of the upper bound]
+For every matching in $M_k$, pick (arbitrarily) a submatching in $M_{k-1}$
+as its representative, say by deleting one of its edges. No matching
+$m' \in M_{k-1}$ can be picked more than $(n - k + 1)^2 \le n^2$ times. This
+is because a matching that has $m'$ as its representative consists of $m'$
+plus one new edge, and that edge has to join two vertices left unmatched by
+$m'$, one on each side; $m'$ leaves $n - k + 1$ vertices unmatched on each
+side. Hence $\abs{M_k} \le n^2\abs{M_{k-1}}$.
+\end{proof}
+
+The lower bound follows from the next lemma. \added{Recall that an
+\emph{augmenting path} for a matching $m'$ is a path whose two end vertices
+are unmatched by $m'$ and whose edges alternate between edges not in $m'$ and
+edges in $m'$; exchanging the two kinds of edges along it gives a matching
+with one more edge.}
+
+\begin{lemma}\label{L07:lem:aug}
+In a bipartite graph of minimum degree at least $n/2$, every partial matching
+in $M_{k-1}$ \added{($k \le n$)} has an augmenting path of length at most $3$.
+That is, it can be augmented by either
+\begin{itemize}
+  \item adding an edge to the existing matching, or
+  \item removing one edge and then adding two more, one hitting each endpoint
+    of the removed edge.
+\end{itemize}
+\end{lemma}
+
+We leave the proof as an exercise.
+
+\begin{exercise}\label{L07:ex:aug}
+Prove \cref{L07:lem:aug}.
+\end{exercise}
+
+\begin{proof}[Proof of the lower bound of \cref{L07:thm:ratios}]
+Map every $m' \in M_{k-1}$ to the matching in $M_k$ obtained by augmenting
+$m'$ along \added{one (fixed) shortest} augmenting path, which by
+\cref{L07:lem:aug} has length $1$ or $3$. Fix some $m \in M_k$; we count the
+matchings mapped to it.
+\begin{itemize}
+  \item At most $k$ matchings in $M_{k-1}$ can be augmented by a path of
+    length $1$ to equal $m$. \added{(Such an $m'$ is $m$ minus one of its $k$
+    edges.)}
+  \item At most $k(k-1)$ can be augmented by a path of length $3$.
+    \added{If $m'$ has the augmenting path $a, b, c, d$, with
+    $(b,c) \in m'$, then $m = m' \setminus \{(b,c)\} \cup \{(a,b), (c,d)\}$.
+    So we recover $m'$ from the ordered pair of edges
+    $\bigl((a,b), (c,d)\bigr)$ of $m$ by deleting both and adding $(b,c)$,
+    and there are at most $k(k-1)$ such pairs.}
+\end{itemize}
+So
+\[
+  \abs{M_{k-1}} \le \added{\bigl(k + k(k-1)\bigr)}\abs{M_k} \le n^2\abs{M_k},
+\]
+that is, $r_k \ge 1/n^2$.
+\end{proof}
+
+\subsection{Sampling by a random walk}\label{L07:sec:walk}
+
+All that is left is to show how to sample from
+\[
+  C_k = M_k \cup M_{k-1} .
+\]
+We will do this by running a random walk on $C_k$ whose stationary
+distribution is uniform, and showing that it mixes quickly. By the
+convergence theorems (\cref{L05:thm:l2,L06:thm:linf}) and Cheeger's inequality
+in the form \eqref{L06:eq:cheeger-walk}, it is enough
+to bound the conductance $\Phi(C_k)$ from below. We will do so with a general
+technique known as \emph{canonical paths}.
+
+\subsubsection{Canonical paths}\label{L07:sec:canonical}
+
+Let $H = (U, F)$ be any graph for which we want to bound $\Phi(H)$. (We will
+apply this to the exponentially large graph $C_k$.) For every two vertices
+$v, w \in U$ we specify a \emph{canonical path} in $H$ from $v$ to $w$.
+
+\begin{claim}\label{L07:clm:canonical}
+Suppose no edge of $H$ occurs on more than $b\abs{U}$ canonical paths. Then
+\[
+  \Phi(H) \ge \frac{1}{2b\,d_{\max}} ,
+\]
+where $d_{\max}$ is the maximum degree of $H$.
+\end{claim}
+
+\begin{proof}
+Recall that
+\[
+  \Phi(H) = \min_{S\subseteq U}
+    \frac{e(S)}{\min\bigl\{\sum_{v\in S} d(v),\ \sum_{v\in\bar S} d(v)\bigr\}} .
+\]
+\added{Since $S$ and $\bar S$ give the same ratio, we may assume
+$\abs{S} \le \abs{U}/2$.} For any such $S \subseteq U$, the number of
+canonical paths crossing the cut is
+\[
+  \abs{S}\bigl(\abs{U} - \abs{S}\bigr) \ge \abs{S}\cdot\frac{\abs{U}}{2} .
+\]
+\added{These are the paths from a vertex of $S$ to a vertex of $\bar S$, and
+each of them uses at least one edge leaving $S$.} At most $b\abs{U}$ paths go through each edge, so the number of edges
+crossing the cut is
+\[
+  e(S) \ge \frac{\abs{S}\,\abs{U}/2}{b\abs{U}} = \frac{\abs{S}}{2b} .
+\]
+We bound the denominator using the maximum degree: \added{it is at most
+$\sum_{v\in S} d(v) \le \abs{S}\,d_{\max}$.} Hence every $S$ has
+$\Phi(S) \ge 1/(2b\,d_{\max})$.
+\end{proof}
+
+\subsubsection{The graph \texorpdfstring{$C_k$}{C\_k}}\label{L07:sec:Ck}
+
+We will just do $C_n$ for now; \cref{L07:sec:smaller} returns to general
+$k$. The vertices of $C_n$ are the matchings in $M_n \cup M_{n-1}$, and its
+(directed) edges are of four kinds.
+\begin{itemize}
+  \item \textbf{Reduce:} if $m \in M_n$ and $e \in m$, go to
+    $m' = m \setminus e$.
+  \item \textbf{Augment:} if $m \in M_{n-1}$ and $u$ and $v$ are unmatched
+    \added{(and $(u,v) \in E$)}, move to $m' = m \cup (u,v)$.
+  \item \textbf{Rotate:} if $m \in M_{n-1}$, $u$ is matched to $w$, and $v$ is
+    unmatched \added{(and $(u,v) \in E$)}, move to
+    $m' = m \cup (u,v) \setminus (u,w)$.
+  \item \textbf{Self loops:} stay where you are. Add enough of them that every
+    vertex has degree $2\abs{E}$, so that the stationary distribution is
+    uniform.
+\end{itemize}
+We want an undirected graph, and indeed a Reduce one way is an Augment the
+other way. \added{The reverse of a Rotate is again a Rotate: from
+$m \cup (u,v) \setminus (u,w)$, the vertex $u$ is matched to $v$ and $w$ is
+unmatched, and rotating adds $(u,w)$ back and removes $(u,v)$. Every move
+that is not a self loop is determined by the edge of $G$ that it removes
+(Reduce) or adds (Augment, Rotate). So each matching has at most $\abs{E}$
+such moves. This makes the degree $2\abs{E}$ possible, and it means that at
+least half of the edges at every vertex are self loops, so the walk is
+automatically lazy.} \Cref{L07:fig:K22} shows $C_2$ for $G = K_{2,2}$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+    st/.style={circle,draw,minimum size=1.1cm},
+    dot/.style={circle,fill=black,inner sep=0.9pt},
+    lab/.style={font=\scriptsize,align=center}]
+  \foreach \nm/\x/\y in {A/0/0,B/2.6/1.2,C/2.6/-1.2,D/5.2/1.2,E/5.2/-1.2,
+      F/7.8/0}
+    \node[st] (\nm) at (\x,\y) {};
+  \foreach \x/\y in {0/0,2.6/1.2,2.6/-1.2,5.2/1.2,5.2/-1.2,7.8/0}
+    \foreach \dx/\dy in {-0.22/0.2,0.22/0.2,-0.22/-0.2,0.22/-0.2}
+      \node[dot] at (\x+\dx,\y+\dy) {};
+  \draw[thick] (-0.22,0.2) -- (0.22,0.2);
+  \draw[thick] (-0.22,-0.2) -- (0.22,-0.2);
+  \draw[thick] (2.38,1.4) -- (2.82,1.4);
+  \draw[thick] (2.38,-1.4) -- (2.82,-1.4);
+  \draw[thick] (4.98,1.0) -- (5.42,1.4);
+  \draw[thick] (4.98,-1.0) -- (5.42,-1.4);
+  \draw[thick] (7.58,0.2) -- (8.02,-0.2);
+  \draw[thick] (7.58,-0.2) -- (8.02,0.2);
+  \draw[<->] (A) -- node[lab,above left] {Augment/\\Reduce} (B);
+  \draw[<->] (A) -- node[lab,below left] {Augment/\\Reduce} (C);
+  \draw[<->] (D) -- node[lab,above right] {Augment/\\Reduce} (F);
+  \draw[<->] (E) -- node[lab,below right] {Augment/\\Reduce} (F);
+  \draw[<->] (B) -- node[lab,above] {Rotate} (D);
+  \draw[<->] (C) -- node[lab,below] {Rotate} (E);
+  \draw[<->] (B) -- node[lab,pos=0.25,above right] {Rotate} (E);
+  \draw[<->] (C) -- node[lab,pos=0.25,below right] {Rotate} (D);
+\end{tikzpicture}
+\caption{The graph $C_2$ for $G = K_{2,2}$, with self loops omitted. In each
+state the two dots on the left are one side of $G$ and the two on the right
+are the other; the drawn edges form the matching. The two perfect matchings
+are at the far left and far right.}
+\label{L07:fig:K22}
+\end{figure}
+
+\subsubsection{The canonical paths}\label{L07:sec:paths}
+
+To every node $s \in M_n \cup M_{n-1}$ we associate a \emph{partner}
+$s' \in M_n$:
+\begin{itemize}
+  \item if $s \in M_n$, then $s' = s$;
+  \item if $s \in M_{n-1}$ and $s$ has an augmenting path of length $1$, add
+    the corresponding edge to get $s'$;
+  \item if $s \in M_{n-1}$ and its shortest augmenting path has length $3$,
+    augment along it to get $s'$.
+\end{itemize}
+\added{When there are several such augmenting paths, we fix one choice for
+each $s$ once and for all. By \cref{L07:lem:aug}, one of the last two cases
+always applies when $s \in M_{n-1}$.} The canonical path from $s$ to $t$ will have
+three segments:
+\begin{enumerate}
+  \item from $s$ to $s'$ (type A);
+  \item from $s'$ to $t'$ (type B);
+  \item from $t'$ to $t$ (type A, \added{traversed backwards}).
+\end{enumerate}
+
+\paragraph{Type A paths} connect a vertex $s$ to its partner $s'$.
+\begin{itemize}
+  \item If $s \in M_n$, then $s = s'$ and the path is empty.
+  \item If $s \in M_{n-1}$ with an augmenting path of length one, the path has
+    length $1$: it is the edge of the corresponding Augment.
+  \item If $s \in M_{n-1}$ with an augmenting path of length $3$, the path has
+    length $2$: first Rotate, then Augment (\cref{L07:fig:typeA}).
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[dot/.style={circle,fill=black,inner sep=1.1pt},
+    lab/.style={font=\scriptsize}]
+  \begin{scope}
+    \foreach \i in {1,2,3,4} {
+      \node[dot] (l\i) at (0,-0.6*\i) {};
+      \node[dot] (r\i) at (0.9,-0.6*\i) {};
+    }
+    \draw[thick] (l1) -- (r1);
+    \draw[thick] (l2) -- (r2);
+    \draw[thick,dashed,gray] (l3) -- (r3);
+    \draw[thick,dashed,gray] (l3) -- (r4);
+    \draw[thick,dashed,gray] (l4) -- (r3);
+    \draw[<-] (0.6,-2.1) -- (1.9,-2.1) node[right,lab,align=left]
+      {augmenting\\path};
+  \end{scope}
+  \foreach \cx/\nm in {4.4/s,7.4/m,10.4/t} {
+    \draw (\cx,-1.5) ellipse (0.75cm and 1.3cm);
+    \foreach \i in {1,2,3,4} {
+      \node[dot] (\nm l\i) at (\cx-0.35,-0.6*\i) {};
+      \node[dot] (\nm r\i) at (\cx+0.35,-0.6*\i) {};
+    }
+    \draw[thick] (\nm l1) -- (\nm r1);
+    \draw[thick] (\nm l2) -- (\nm r2);
+  }
+  \draw[thick] (sl3) -- (sr3);
+  \draw[thick] (ml4) -- (mr3);
+  \draw[thick] (tl4) -- (tr3);
+  \draw[thick] (tl3) -- (tr4);
+  \draw[<->] (5.2,-1.5) -- node[above,lab] {Rotate} (6.6,-1.5);
+  \draw[<->] (8.2,-1.5) -- node[above,lab] {Augment} (9.6,-1.5);
+  \node at (4.4,-3.1) {$s$};
+  \node at (10.4,-3.1) {$s'$};
+\end{tikzpicture}
+\caption{A type A path of length $2$. Left: a matching $s \in M_{n-1}$ (the
+two solid edges together with the dashed horizontal edge) and its augmenting
+path of length $3$ (dashed). Right: the type A path from $s$ to its partner
+$s'$, one Rotate followed by one Augment.}
+\label{L07:fig:typeA}
+\end{figure}
+
+\paragraph{Type B paths.} Here $s$ and $t$ are each perfect matchings. Let
+$s \mathbin{\triangle} t$ be their symmetric difference. It consists of a collection of disjoint, even-length,
+alternating cycles of length at least $4$: an edge of $s$, then an edge of
+$t$, then of $s$, then of $t$, and so on (\cref{L07:fig:symdiff}).
+\added{Every vertex lies on exactly one edge of $s$ and one edge of $t$. If
+these are different edges, the vertex has degree $2$ in $s \mathbin{\triangle}
+t$, and otherwise degree $0$.} The path from $s$ to $t$ will ``unwind'' each
+cycle.
+\begin{itemize}
+  \item We order the cycles somehow, so that there is a canonical order in
+    which to do this.
+  \item We also need to specify canonically a ``start'' vertex in each cycle.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[dot/.style={circle,fill=black,inner sep=1.1pt},
+    tedge/.style={line width=1.6pt,gray}]
+  \foreach \cx in {0,3,6}
+    \foreach \i in {1,...,6} {
+      \node[dot] at (\cx,-0.55*\i) {};
+      \node[dot] at (\cx+0.9,-0.55*\i) {};
+    }
+  \foreach \i in {1,...,6}
+    \draw[thick] (0,-0.55*\i) -- (0.9,-0.55*\i);
+  \foreach \i/\j in {1/2,2/3,3/1,4/4,5/6,6/5}
+    \draw[tedge] (3,-0.55*\i) -- (3.9,-0.55*\j);
+  \foreach \i in {1,2,3,5,6}
+    \draw[thick] (6,-0.55*\i) -- (6.9,-0.55*\i);
+  \foreach \i/\j in {1/2,2/3,3/1,5/6,6/5}
+    \draw[tedge] (6,-0.55*\i) -- (6.9,-0.55*\j);
+  \node at (0.45,-4.0) {$s$};
+  \node at (3.45,-4.0) {$t$};
+  \node at (6.45,-4.0) {$s \mathbin{\triangle} t$};
+\end{tikzpicture}
+\caption{Two perfect matchings $s$ (thin) and $t$ (thick gray) on $6 + 6$
+vertices, and their symmetric difference. The fourth edge is common to $s$ and
+$t$, so it is not in $s \mathbin{\triangle} t$; the rest forms one alternating
+cycle of length $6$ (first three rows) and one of length $4$ (last two
+rows).}
+\label{L07:fig:symdiff}
+\end{figure}
+
+\paragraph{Unwinding a single cycle.} \Cref{L07:fig:unwind} shows the
+unwinding of a cycle of length $8$. \added{In general, take a cycle
+of $s \mathbin{\triangle} t$ with $2\ell$ edges and its start vertex. First
+Reduce: remove the edge of $s$ at the start vertex. Then Rotate $\ell - 1$
+times, going around the cycle: each Rotate adds the edge of $t$ at the vertex
+that has just become unmatched and removes the edge of $s$ at the other end
+of the new edge. Finally Augment: add the edge of $t$ at the start vertex.
+Afterwards the matching agrees with $t$ on the cycle and is unchanged
+elsewhere.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[dot/.style={circle,fill=black,inner sep=0.9pt},
+    tedge/.style={line width=1.4pt,gray},
+    lab/.style={font=\scriptsize}]
+  \begin{scope}[shift={(-2.8,-1.15)}]
+    \foreach \i/\a in {0/112.5,1/67.5,2/22.5,3/-22.5,4/-67.5,5/-112.5,
+        6/-157.5,7/157.5}
+      \coordinate (v\i) at (\a:0.6);
+    \draw[thick] (v0) -- (v1);  \draw[thick] (v2) -- (v3);
+    \draw[thick] (v4) -- (v5);  \draw[thick] (v6) -- (v7);
+    \draw[tedge] (v1) -- (v2);  \draw[tedge] (v3) -- (v4);
+    \draw[tedge] (v5) -- (v6);  \draw[tedge] (v7) -- (v0);
+    \foreach \i in {0,...,7} \node[dot] at (v\i) {};
+    \draw (v3) circle (2.6pt);
+    \node[lab,below] at (0,-0.75) {cycle, start vertex circled};
+  \end{scope}
+  \foreach \nm/\x/\y in {S0/0/0,S1/3/0,S2/6/0,S3/6/-2.3,S4/3/-2.3,
+      S5/0/-2.3} {
+    \begin{scope}[shift={(\x,\y)}]
+      \draw (0,0) circle (0.8);
+      \foreach \i/\a in {0/112.5,1/67.5,2/22.5,3/-22.5,4/-67.5,5/-112.5,
+          6/-157.5,7/157.5}
+        \coordinate (\nm\i) at (\a:0.55);
+      \foreach \i in {0,...,7} \node[dot] at (\nm\i) {};
+      \draw (\nm3) circle (2.4pt);
+    \end{scope}
+  }
+  \draw[thick] (S00) -- (S01);  \draw[thick] (S02) -- (S03);
+  \draw[thick] (S04) -- (S05);  \draw[thick] (S06) -- (S07);
+  \draw[thick] (S10) -- (S11);  \draw[thick] (S14) -- (S15);
+  \draw[thick] (S16) -- (S17);
+  \draw[tedge] (S21) -- (S22);  \draw[thick] (S24) -- (S25);
+  \draw[thick] (S26) -- (S27);
+  \draw[tedge] (S31) -- (S32);  \draw[tedge] (S37) -- (S30);
+  \draw[thick] (S34) -- (S35);
+  \draw[tedge] (S41) -- (S42);  \draw[tedge] (S47) -- (S40);
+  \draw[tedge] (S45) -- (S46);
+  \draw[tedge] (S51) -- (S52);  \draw[tedge] (S57) -- (S50);
+  \draw[tedge] (S55) -- (S56);  \draw[tedge] (S53) -- (S54);
+  \draw[->] (0.9,0) -- node[above,lab] {reduce} (2.1,0);
+  \draw[->] (3.9,0) -- node[above,lab] {rotate} (5.1,0);
+  \draw[->] (6,-0.85) -- node[right,lab] {rotate} (6,-1.45);
+  \draw[->] (5.1,-2.3) -- node[above,lab] {rotate} (3.9,-2.3);
+  \draw[->] (2.1,-2.3) -- node[above,lab] {augment} (0.9,-2.3);
+\end{tikzpicture}
+\caption{Unwinding a cycle of length $8$ of $s \mathbin{\triangle} t$. Left:
+the cycle, with the edges of $s$ thin and the edges of $t$ thick gray, and
+its start vertex circled. Right: the six matchings along the path, from all
+of $s$ (top left) to all of $t$ (bottom left), restricted to the cycle.}
+\label{L07:fig:unwind}
+\end{figure}
+
+\paragraph{Unwinding a collection of cycles.} If $s \mathbin{\triangle} t$
+consists of the cycles $\Gamma_0, \Gamma_1, \Gamma_2, \dots$ in their
+canonical order, the type B path unwinds $\Gamma_0$ as
+above, then $\Gamma_1$, then $\Gamma_2$, and so on, each from its start
+vertex. \added{Along the way every matching is in $M_n$ or $M_{n-1}$, so
+this is a path in $C_n$.}
+
+\subsubsection{Counting canonical paths through an edge}\label{L07:sec:counting}
+
+\begin{lemma}\label{L07:lem:partners}
+Let $\added{s'} \in M_n$. At most $O(n^2)$ nodes $s \in M_n \cup M_{n-1}$
+have $\added{s'}$ as their partner.
+\end{lemma}
+
+\begin{proof}
+There is only one such $s \in M_n$, namely $s'$ itself. Otherwise
+$s \in M_{n-1}$, and $s'$ is reached from $s$ by either an Augment edge or a
+(Rotate, Augment) pair of edges, so $s$ is reached from $s'$ by going back
+along \added{one edge (a Reduce) or two edges.} There are at most $O(n)$ ways
+to Reduce, and $O(n^2)$ ways to undo a (Rotate, Augment) pair. \added{To undo
+the Augment, remove one of the $n$ edges of $s'$. Then undo the Rotate. It
+is a Rotate out of a matching with two unmatched vertices, and it is
+determined by one of them and an edge of $G$ at it, which is matched at its
+other end. So there are at most $2n$ choices.}
+\end{proof}
+
+That lets us understand type A paths. Now let us look at type B paths. Fix
+one transition $T$, that is, an edge of $C_n$. We count how many pairs
+$(s, t) \in M_n \times M_n$ contain $T$ on their type B canonical path.
+
+\begin{claim}\label{L07:clm:typeB}
+The number of such pairs is at most $\abs{C_n}$.
+\end{claim}
+
+Before discussing the proof, here is what the claim gives. It implies that
+$T$ is on at most $O(n^2\cdot\abs{C_n}\cdot n^2)$ canonical paths.
+\added{The canonical path from $u$ to $w$ uses $T$ in its type B segment
+only if $(u', w')$ is one of the at most $\abs{C_n}$ pairs of
+\cref{L07:clm:typeB}. By \cref{L07:lem:partners}, each of $u'$ and $w'$ is
+the partner of only $O(n^2)$ nodes. A path can also use $T$ in one of its two
+type A segments. But a type A segment has length at most $2$, so $T$ lies on
+the type A segment of only $O(n)$ nodes, and these contribute only
+$O(n\abs{C_n})$ further paths.} So \cref{L07:clm:canonical} applies with
+$b = O(n^4)$, and since every vertex of $C_n$ has degree
+$d_{\max} = 2\abs{E} \le 2n^2$,
+\begin{equation}\label{L07:eq:phiCn}
+  \Phi(C_n) \ge \frac{1}{2n^4 d_{\max}} = \Theta\Bigl(\frac{1}{n^6}\Bigr)
+\end{equation}
+\added{(writing $n^4$ for $b$ and suppressing the constant in
+$b = O(n^4)$)}. This means that the lazy random walk mixes in a polynomial
+number of steps, which is what we wanted. \added{Quantitatively, Cheeger's
+inequality in the form \eqref{L06:eq:cheeger-walk} gives a spectral gap
+$\gamma \ge \Phi(C_n)^2/4 = \Omega(n^{-12})$. Since $C_n$ is regular, the
+$\ell_\infty$ bound of \cref{L06:thm:linf} gives
+$\abs{p_t(v) - \pi(v)} \le (1-\gamma)^t$. And $\log\abs{C_n} = O(n\log n)$,
+so $O\bigl(n^{12}(n\log n + \log(1/\eps))\bigr)$ steps bring every
+probability within a factor $1 \pm \eps$ of the uniform value
+$1/\abs{C_n}$.}
+
+\paragraph{Proof idea for \cref{L07:clm:typeB}.} We bound the number of such
+pairs by mapping them injectively into $C_n$. So we need a map
+$\sigma_T(s,t)$ that takes a pair (starting matching, ending matching) to an
+element of $M_n \cup M_{n-1}$, such that, given $T$ and the result, we can
+figure out which $s$ and $t$ it came from. Loosely:
+\begin{itemize}
+  \item $\sigma_T$ agrees with $s$ on the cycles we have already unwound, and
+    on the part of the current cycle that we have already unwound;
+  \item $\sigma_T$ agrees with $t$ elsewhere.
+\end{itemize}
+\added{So $\sigma_T(s,t)$ is ``complementary'' to the matching at which the
+path from $s$ to $t$ takes the step $T$: that matching agrees with $t$ on the
+part already unwound and with $s$ on the rest.} There are three cases:
+\begin{itemize}
+  \item $T$ is the Reduce at the beginning of an unwinding;
+  \item $T$ is the Augment at the end of an unwinding;
+  \item $T$ is a Rotate in the middle.
+\end{itemize}
+\Cref{L07:fig:sigma} shows the simplest case: at the very first step
+of the path, before anything is unwound, the current matching is $s$ on every
+cycle, and $\sigma_T(s,t)$ is $t$ on every cycle.
+\proofomitted[we give only this sketch, not the precise definition of
+$\sigma_T$ in the three cases or the check that it is injective]
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[dot/.style={circle,fill=black,inner sep=0.9pt},
+    tedge/.style={line width=1.4pt,gray}]
+  \foreach \row/\yy in {0/0,1/-2.2} {
+    \foreach \j/\xx in {0/0,1/2.4,2/4.8} {
+      \begin{scope}[shift={(\xx,\yy)}]
+        \foreach \i/\a in {0/112.5,1/67.5,2/22.5,3/-22.5,4/-67.5,5/-112.5,
+            6/-157.5,7/157.5}
+          \coordinate (w\i) at (\a:0.8);
+        \ifnum\row=0
+          \draw[thick] (w0) -- (w1);  \draw[thick] (w2) -- (w3);
+          \draw[thick] (w4) -- (w5);  \draw[thick] (w6) -- (w7);
+        \else
+          \draw[tedge] (w1) -- (w2);  \draw[tedge] (w3) -- (w4);
+          \draw[tedge] (w5) -- (w6);  \draw[tedge] (w7) -- (w0);
+        \fi
+        \foreach \i in {0,...,7} \node[dot] at (w\i) {};
+        \draw (w3) circle (2.4pt);
+        \node at (0,0) {$\Gamma_{\j}$};
+      \end{scope}
+    }
+  }
+  \node[left] at (-1.1,0) {step on path};
+  \node[left] at (-1.1,-2.2) {$\sigma_T(s,t)$};
+\end{tikzpicture}
+\caption{The map $\sigma_T$ when $T$ is the first step of the path from $s$
+to $t$, and $s \mathbin{\triangle} t$ consists of three cycles of length $8$
+with marked start vertices. Top: the matching at which the path takes the
+step (all of $s$). Bottom: $\sigma_T(s,t)$ (all of $t$).}
+\label{L07:fig:sigma}
+\end{figure}
+
+\subsection{Dealing with smaller matchings}\label{L07:sec:smaller}
+
+This was for perfect matchings, that is, for the ratio $r_n$, but we need
+$r_k$ for all $k$. We could do a similar argument and show mixing on every
+$C_k$. But there is a better trick: reduce one problem to the other. Create a
+(sufficiently dense) graph $G_k$ whose perfect and near-perfect matchings let
+us count the $k$- and $(k-1)$-matchings of $G$. \proofomitted[we do
+not give the construction of $G_k$]
+
+\subsection{Summary of the argument}\label{L07:sec:review}
+
+\begin{itemize}
+  \item General principle: if we can sample, we can (often) approximately
+    count.
+  \item There are lots of exponential gaps, so we need to go in stages.
+  \item Estimate the ratios $\added{\abs{M_k}/\abs{M_{k-1}}}$ by sampling from
+    $M_k \cup M_{k-1}$.
+  \item Sampling directly is hard, so instead take a random walk.
+  \item Show that the random walk mixes (that is, gets close to the uniform
+    distribution) in a polynomial number of steps.
+\end{itemize}

@@ -1,0 +1,227 @@
+\section{Eigenvalue Bounds and the Courant--Fischer Theorem}\label{sec:courant-fischer}
+
+For most graphs we cannot compute the spectrum exactly, as we did for the
+graphs of \cref{sec:spectra}, so we want bounds. After two simple bounds
+from the trace, this section develops the main tool for bounding eigenvalues
+without computing them, the Courant--Fischer theorem: $\lambda_2$ is the
+minimum of a ratio (the Rayleigh quotient) over vectors orthogonal to $\1$,
+so any single test vector gives an upper bound on $\lambda_2$. We then use
+test vectors to show that $\lambda_{\max}$ is more than the maximum degree,
+and to bound $\lambda_2$ for the path and the complete binary tree.
+
+\subsection{Bounds from the trace}\label{L03:sec:bounds}
+
+The simplest bounds come from the trace.
+
+\begin{claim}\label{L03:clm:trace}
+$\displaystyle\sum_i \lambda_i = \sum_i d_i \le d_{\max} n$, where $d_i$ is
+the degree of the $i$th vertex and $d_{\max}$ the maximum degree.
+\end{claim}
+
+\begin{proof}
+Take the trace of $L$: it is the sum of the eigenvalues, and also the sum of
+the diagonal entries, which are the degrees.
+\end{proof}
+
+\begin{claim}\label{L03:clm:extremal}
+\[
+  \lambda_2 \le \frac{\sum_i d_i}{n-1} \le \lambda_n .
+\]
+\end{claim}
+
+\begin{proof}
+This follows from \cref{L03:clm:trace} and the fact that $\lambda_1 = 0$:
+the $n-1$ eigenvalues $\lambda_2 \le \dots \le \lambda_n$ sum to
+$\sum_i d_i$, so the smallest of them is at most their average and the
+largest is at least their average.
+\end{proof}
+
+\subsection{Courant--Fischer and Rayleigh quotients}\label{L03:sec:cf}
+
+The main tool for bounding $\lambda_2$ and $\lambda_{\max}$ is a variational
+characterization of eigenvalues. In this subsection $A$ is any symmetric matrix
+(not an adjacency matrix), with eigenvalues
+$\lambda_1 \le \dots \le \lambda_n$ and orthonormal eigenvectors
+$v_1, \dots, v_n$.
+
+\begin{theorem}[Courant--Fischer formula]\label{L03:thm:cf}
+For any $n\times n$ symmetric matrix $A$,
+\begin{align*}
+  \lambda_1 &= \min_{\norm{x} = 1} x^\top A x
+             = \min_{x\ne \0} \frac{x^\top A x}{x^\top x}, &
+  \lambda_2 &= \min_{\substack{\norm{x} = 1\\ x\perp v_1}} x^\top A x
+             = \min_{\substack{x\perp v_1\\ x\ne \0}}
+               \frac{x^\top A x}{x^\top x},\\
+  \lambda_k &= \min_{\substack{\norm{x} = 1\\
+                 x\perp \spn(v_1,\dots,v_{k-1})}} x^\top A x
+             = \min_{\substack{x\perp \spn(v_1,\dots,v_{k-1})\\ x\ne\0}}
+               \frac{x^\top A x}{x^\top x}, &
+  \lambda_{\max} &= \max_{\norm{x} = 1} x^\top A x
+             = \max_{x\ne \0} \frac{x^\top A x}{x^\top x}.
+\end{align*}
+\end{theorem}
+
+The ratio $\frac{x^\top A x}{x^\top x}$ is called the \emph{Rayleigh
+quotient} of $x$. \added{The two forms of each formula agree: scaling $x$ does
+not change the Rayleigh quotient, so we may take $\norm{x} = 1$.}
+
+\begin{proof}
+Write things in the eigenbasis, so that $A$ is diagonal. That is, write
+$A = V\Lambda V^\top$ and replace $x$ by $V^\top x$; since $V$ is
+orthogonal, this does not change $\norm{x}$, and the eigenvectors become the
+standard basis vectors. Then
+\[
+  x^\top A x =
+  \begin{pmatrix} x_1 & \cdots & x_n \end{pmatrix}
+  \begin{pmatrix} \lambda_1 && \\ & \ddots & \\ && \lambda_n \end{pmatrix}
+  \begin{pmatrix} x_1\\ \vdots\\ x_n \end{pmatrix}
+  = \sum_{i=1}^n \lambda_i x_i^2 .
+\]
+If $x$ is a unit vector orthogonal to the first $k-1$ eigenvectors, then
+$x_1 = \dots = x_{k-1} = 0$, and
+\[
+  x^\top A x = \sum_{i=1}^n \lambda_i x_i^2 = \sum_{i=k}^n \lambda_i x_i^2
+  \ge \lambda_k \sum_{i=k}^n x_i^2 = \lambda_k \norm{x}^2 = \lambda_k .
+\]
+On the other hand, $x = v_k$ is such a vector and has
+$v_k^\top A v_k = \lambda_k$, so the minimum is exactly $\lambda_k$. The
+formula for $\lambda_{\max}$ follows by applying the formula for
+$\lambda_1$ to $-A$, whose eigenvalues are the negatives of those of $A$.
+\end{proof}
+
+For the Laplacian, $v_1 = \1$ and $\lambda_1 = 0$, and the quadratic form is
+$\sum_{(i,j)\in E}(x_i - x_j)^2$. So:
+
+\begin{corollary}[Courant--Fischer for the Laplacian]\label{L03:cor:rayleigh}
+\begin{align}
+  \lambda_2 &= \min_{\substack{x\perp \1\\ x\ne \0}}
+     \frac{x^\top L x}{x^\top x}
+   = \min_{\substack{x\perp \1\\ x\ne \0}}
+     \frac{\sum_{(i,j)\in E} (x_i - x_j)^2}{\sum_{i\in V} x_i^2},
+   \label{L03:eq:lambda2}\\
+  \lambda_{\max} &= \max_{x\ne \0} \frac{x^\top L x}{x^\top x}
+   = \max_{x\ne \0}
+     \frac{\sum_{(i,j)\in E} (x_i - x_j)^2}{\sum_{i\in V} x_i^2}.
+   \label{L03:eq:lambdamax}
+\end{align}
+\end{corollary}
+
+One can interpret \eqref{L03:eq:lambda2} with springs: put a spring on each
+edge and minimize the potential energy $\sum_{(i,j)\in E}(x_i - x_j)^2$ of
+the configuration $x$, but with slightly weird boundary conditions, namely
+the normalization $\sum_i x_i^2 = 1$ and $\sum_i x_i = 0$.
+
+\paragraph{Using this.} To get an \emph{upper} bound on $\lambda_2$, we just
+need to produce a vector $x \perp \1$ with a small Rayleigh quotient. To get
+a \emph{lower} bound on $\lambda_{\max}$, we need a vector with a large
+Rayleigh quotient. No diagonalization is needed. Here are three examples.
+
+\begin{example}\label{L03:ex:degree}
+Suppose $G$ has a vertex $v$ of degree $d$. Then
+$\lambda_{\max} \ge d + 1$.
+\end{example}
+
+\begin{proof}
+Let $x$ be given by
+\[
+  x(v) = d, \qquad x(\text{any neighbor of } v) = -1, \qquad
+  x(\text{any other vertex}) = 0 .
+\]
+Each of the $d$ edges at $v$ contributes $(d - (-1))^2 = (d+1)^2$ to the
+numerator of the Rayleigh quotient, and every other edge contributes
+something nonnegative. The denominator is $d^2 + d\cdot 1$. So by
+\eqref{L03:eq:lambdamax},
+\[
+  \lambda_{\max} \ge \frac{\sum_{(i,j)\in E}(x_i - x_j)^2}{\sum_{i\in V}
+  x_i^2} \ge \frac{d(d+1)^2}{d^2 + d} = d + 1. \qedhere
+\]
+\end{proof}
+
+\begin{example}\label{L03:ex:path}
+The path graph $P_n$ has $\lambda_2 \le O(1/n^2)$. Of course, we already
+know this from the exact spectrum in \cref{L02:thm:path}, but this argument is
+easier and more general. It is a little cleaner to use $P_{n+1}$, so that
+there are $n$ edges. Label the vertices $0, 1, \dots, n$ along the path and
+let $x_i = 2i - n$, so the values run $-n, -n+2, \dots, n-2, n$
+(\cref{L03:fig:pathvec}). Then $\sum_i x_i = 0$, so $x \perp \1$, and each of
+the $n$ edges contributes $2^2 = 4$ to the numerator:
+\[
+  \lambda_2(P_{n+1}) \le
+  \frac{\sum_{(i,j)\in E}(x_i - x_j)^2}{\sum_i x_i^2}
+  = \frac{4n}{\sum_{i=0}^n (2i - n)^2}
+  = \frac{4n}{\Omega(n^3)} = O\Bigl(\frac{1}{n^2}\Bigr).
+\]
+\added{In fact $\sum_{i=0}^n (2i-n)^2 = n(n+1)(n+2)/3$, so the bound is
+$12/((n+1)(n+2))$. The true value, from \cref{L02:thm:path}, is
+$2 - 2\cos(\pi/(n+1)) \approx \pi^2/(n+1)^2$.}
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0,font=\scriptsize,
+    vtx/.style={circle,fill,inner sep=1.7pt}]
+  \draw[thick] (0,0) -- (3.3,0); \draw[thick] (4.7,0) -- (8,0);
+  \node at (4,0) {$\cdots\cdots$};
+  \foreach \x/\lab in {0/{-n},1.1/{-n+2},2.2/{-n+4},3.3/{-n+6},
+      4.7/{n-6},5.8/{n-4},6.9/{n-2},8/{n}} {
+    \node[vtx] at (\x,0) {};
+    \node[above=2pt] at (\x,0) {$\lab$};
+  }
+\end{tikzpicture}
+\caption{The test vector $x_i = 2i - n$ on the path $P_{n+1}$.}
+\label{L03:fig:pathvec}
+\end{figure}
+
+\begin{example}\label{L03:ex:tree}
+The complete binary tree on $\added{n} = 2^h - 1$ nodes has
+$\lambda_2 \le \frac{2}{n-1}$. Let $x$ be $0$ on the root, $-1$ on
+every node of the left subtree of the root, and $1$ on every node of the
+right subtree (\cref{L03:fig:tree}). The two subtrees have the same number of
+nodes, so $x \perp \1$. Only the two edges at the root join nodes with
+different values, and each contributes $1$; the denominator counts the
+$n - 1$ non-root nodes. So
+\[
+  \lambda_2 \le \frac{\sum_{(i,j)\in E}(x_i - x_j)^2}{\sum_i x_i^2}
+  = \frac{2}{n-1} .
+\]
+This bound is correct up to a constant factor, and we got it with little
+effort, without diagonalizing a big matrix.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[xscale=1.3,yscale=0.5,font=\scriptsize,
+    nd/.style={circle,draw,fill=gray!40,inner sep=1.3pt}]
+  \foreach \s in {-1,1} {
+    \draw (0,0) -- ({\s*1},0);
+    \foreach \k/\mmax in {1/0,2/1,3/3} {
+      \foreach \m in {0,...,\mmax} {
+        \draw ({\s*\k},{(\m+0.5)*8/(2^(\k-1))-4}) --
+              ({\s*(\k+1)},{(2*\m+0.5)*8/(2^\k)-4});
+        \draw ({\s*\k},{(\m+0.5)*8/(2^(\k-1))-4}) --
+              ({\s*(\k+1)},{(2*\m+1.5)*8/(2^\k)-4});
+      }
+    }
+    \foreach \k/\mmax in {1/0,2/1,3/3,4/7} {
+      \foreach \m in {0,...,\mmax} {
+        \node[nd] at ({\s*\k},{(\m+0.5)*8/(2^(\k-1))-4}) {};
+      }
+    }
+  }
+  \node[nd] at (0,0) {};
+  \node[above=1pt] at (0,0) {$0$};
+  \foreach \k/\mmax in {1/0,2/1,3/3} {
+    \foreach \m in {0,...,\mmax} {
+      \node[above=1pt] at ({-\k},{(\m+0.5)*8/(2^(\k-1))-4}) {$-1$};
+      \node[above=1pt] at ({\k},{(\m+0.5)*8/(2^(\k-1))-4}) {$1$};
+    }
+  }
+  \foreach \m in {0,...,7} {
+    \node[left=1pt] at (-4,{\m+0.5-4}) {$-1$};
+    \node[right=1pt] at (4,{\m+0.5-4}) {$1$};
+  }
+\end{tikzpicture}
+\caption{The test vector on the complete binary tree with $31 = 2^5 - 1$
+nodes: $0$ at the root, $-1$ on the left subtree, $1$ on the right subtree.}
+\label{L03:fig:tree}
+\end{figure}

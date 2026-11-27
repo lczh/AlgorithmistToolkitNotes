@@ -1,0 +1,291 @@
+\section{The Conjugate Gradient Method}\label{sec:cg}
+
+The conjugate gradient method (CG) finds, in each Krylov subspace, the point
+that minimizes the quadratic objective $f$ of \cref{sec:iterative}. Given a
+basis of the Krylov subspace that is orthogonal in the inner product defined
+by $A$, the minimizer has an explicit formula that does not require knowing
+the solution. Such a basis can be built by Gram--Schmidt, and for Krylov
+subspaces Gram--Schmidt collapses to a three-term recurrence, so each step is
+cheap. The resulting method is at least as good as any polynomial method, so
+its error after $k$ steps is bounded by the Chebyshev bound, about
+$(1 - 2/\sqrt\kappa)^k$. Notation is as in \cref{sec:iterative}: $A$ is
+symmetric positive definite, $x_*$ solves $Ax = b$, and the error of the
+$k$th iterate is $e_k = x_k - x_*$.
+
+\subsection{Overview: a three-step plan}\label{L19:sec:cg-overview}
+
+We have $f(x) = \frac12 x^\top A x - b^\top x$ and $\mathcal{K}_k =
+\spn(b, Ab, \dots, A^{k-1}b)$, and the best polynomial corresponds to
+$x_k = \argmin_{x \in \mathcal{K}_k} f(x)$. The plan has three steps.
+
+\paragraph{Step 1: rewrite the objective.} The objective is, up to a
+positive factor and an additive constant, $\norm{x - x_*}_A^2$, so
+\begin{equation}\label{L20:eq:xk}
+x_k = \argmin_{x \in \mathcal{K}_k} \norm{x - x_*}_A^2 .
+\end{equation}
+Here $\ip{x}{y}_A \coloneqq x^\top A y$ and $\norm{x}_A^2 = \ip{x}{x}_A =
+x^\top A x$. Indeed,
+\begin{align*}
+\norm{x - x_*}_A^2 &= (x - x_*)^\top A (x - x_*) \\
+&= x^\top A x - 2x_*^\top A x + x_*^\top A x_* \\
+&= x^\top A x - 2b^\top x + x_*^\top A x_* = 2f(x) + x_*^\top A x_* .
+\end{align*}
+
+Since we are working with the $A$-norm, it is nicest to use an
+$A$-orthogonal basis: vectors $d_0, \dots, d_{n-1}$ with
+\[
+d_i \in \mathcal{K}_{i+1}, \qquad \ip{d_i}{d_j}_A = 0 \ \text{ for all } i
+\ne j
+\quad\Longrightarrow\quad \mathcal{K}_k = \spn(d_0, \dots, d_{k-1}).
+\]
+\added{This uses that the $d_i$ are nonzero and that $\dim \mathcal{K}_k =
+k$. Then $d_0, \dots, d_{k-1}$ are $k$ nonzero $A$-orthogonal vectors, so
+they are linearly independent and span the $k$-dimensional space
+$\mathcal{K}_k$.}
+
+\paragraph{Step 2:} show how to find $x_k$ if we are given an
+$A$-orthogonal basis.
+
+\paragraph{Step 3:} give an efficient way to construct an $A$-orthogonal
+basis.
+
+Steps 2 and 3 are carried out in \cref{L20:sec:step2,L20:sec:step3}.
+
+\subsection{Finding \texorpdfstring{$x_k$}{x\_k} given an \texorpdfstring{$A$}{A}-orthogonal basis}\label{L20:sec:step2}
+
+We want $x_k$ as in \eqref{L20:eq:xk}, and we have $d_0, \dots, d_{k-1}
+\in \mathcal{K}_k$ with $\ip{d_i}{d_j}_A = 0$ for all $i \ne j$.
+
+\paragraph{Motivation.} Local optimality says that $\nabla f(x_k) \perp
+\mathcal{K}_{\added{k}}$, that is, for any $s \in \mathcal{K}_{\added{k}}$,
+\[
+0 = \nabla f(x_k)^\top s = (Ax_k - b)^\top s = (x_k - x_*)^\top A s
+= \ip{x_k - x_*}{s}_A .
+\]
+So $x_k - x_*$ is \emph{$A$-orthogonal} to $\mathcal{K}_k$, and we can think
+of the iterative step as a projection: $x_k$ is the $A$-orthogonal
+projection of $x_*$ onto $\mathcal{K}_k$.
+
+Consequently, if $x_* = \sum_{i=0}^{n-1} c_i d_i$, then
+\begin{equation}\label{L20:eq:xk-expansion}
+x_k = \sum_{i=0}^{k-1} c_i d_i .
+\end{equation}
+\added{Here $d_0, \dots, d_{n-1}$ is an $A$-orthogonal basis of $\R^n$.
+The difference $x_* - \sum_{i<k} c_i d_i = \sum_{i \ge k} c_i d_i$ is
+$A$-orthogonal to $d_0, \dots, d_{k-1}$, so to $\mathcal{K}_k$, and the
+$A$-orthogonal projection onto $\mathcal{K}_k$ is unique.}
+
+We cannot compute dot products with $x_k - x_*$, since we do not know
+$x_*$. But we can compute them with respect to the $A$-norm, since
+$Ax_* = b$. Computing $\ip{\cdot}{\cdot}_A$ and $\norm{\cdot}_A$ is simple in
+an $A$-orthogonal basis:
+\[
+\Bigl\langle \sum_i \alpha_i d_i, \sum_j \beta_j d_j \Bigr\rangle_A
+= \sum_i \sum_j \alpha_i \beta_j \ip{d_i}{d_j}_A
+= \sum_i \alpha_i \beta_i \norm{d_i}_A^2,
+\qquad
+\Bigl\lVert \sum_i \alpha_i d_i \Bigr\rVert_A^2 = \sum_i \alpha_i^2 \norm{d_i}_A^2 .
+\]
+If $x_* = \sum_{i=0}^{n-1} c_i d_i$, then $\ip{d_i}{x_*}_A = c_i
+\norm{d_i}_A^2$, so
+\begin{equation}\label{L20:eq:ci}
+c_i = \frac{\ip{d_i}{\added{x_*}}_A}{\norm{d_i}_A^2}
+= \frac{d_i^\top A x_*}{\norm{d_i}_A^2}
+= \frac{d_i^\top b}{d_i^\top A d_i} .
+\end{equation}
+The last expression involves only $b$, $A$ and $d_i$, so
+\eqref{L20:eq:xk-expansion} computes $x_k$ without knowing $x_*$.
+\added{It also shows that $x_{k+1} = x_k + c_k d_k$: each iteration adds one
+term.}
+
+\subsection{Getting an \texorpdfstring{$A$}{A}-orthogonal basis}\label{L20:sec:step3}
+
+We want an $A$-orthogonal basis $d_0, d_1, \dots$ with $\spn(d_0, \dots,
+d_{k-1}) = \mathcal{K}_k$. The standard answer is Gram--Schmidt. In general,
+Gram--Schmidt is too slow, but we will choose really good vectors to
+orthogonalize, which will let us do it faster.
+
+Set $d_0 = b$, and get $d_{i+1}$ by taking $Ad_i$ and subtracting its
+$A$-projection onto $\mathcal{K}_{\added{i+1}} = \spn(d_0, \dots, d_i)$:
+\begin{equation}\label{L20:eq:gram-schmidt}
+d_{i+1} = A d_i - \sum_{j=0}^{i} \frac{\ip{d_j}{Ad_i}_A}{\norm{d_j}_A^2}\, d_j .
+\end{equation}
+\added{By induction, $d_{i+1} \in \mathcal{K}_{i+2}$, and it is
+$A$-orthogonal to $d_0, \dots, d_i$. As long as the Krylov subspaces keep
+growing ($\dim \mathcal{K}_{i+2} = i + 2$), $Ad_i$ has a nonzero coefficient
+on the new power $A^{i+1}b$, and so does $d_{i+1}$. So $d_{i+1} \ne 0$, and
+$d_0, \dots, d_{i+1}$ span $\mathcal{K}_{i+2}$.}
+
+\begin{claim}\label{L20:clm:three-term}
+$\ip{d_j}{Ad_i}_A = 0$ for all $j < i - 1$.
+\end{claim}
+
+So only two terms of the sum survive:
+\begin{equation}\label{L20:eq:three-term}
+d_{i+1} = A d_i - \frac{\ip{d_{i-1}}{Ad_i}_A}{\norm{d_{i-1}}_A^2}\, d_{i-1}
+- \frac{\ip{d_i}{Ad_i}_A}{\norm{d_i}_A^2}\, d_i .
+\end{equation}
+
+\begin{proof}[Proof of \cref{L20:clm:three-term}]
+The vector $d_i$ is $A$-orthogonal to everything in $\mathcal{K}_i =
+\spn(d_0, \dots, d_{i-1})$. For $j < i - 1$ we have $d_j \in
+\mathcal{K}_{\added{j+1}}$, so $Ad_j \in \mathcal{K}_{\added{j+2}} \subseteq
+\mathcal{K}_i$, and therefore
+\[
+\ip{d_j}{Ad_i}_A = \ip{Ad_j}{d_i}_A = 0 .
+\]
+\added{The first equality uses that $A$ is symmetric: $d_j^\top A (A d_i)
+= (A d_j)^\top A d_i$.}
+\end{proof}
+
+\begin{remark}\label{L20:rem:orthogonal-polys}
+If we combine the terms with $d_i$ in \eqref{L20:eq:three-term}, this
+corresponds to the fact that orthogonal polynomials obey three-term
+recurrence relations. \added{Write $d_i = \pi_i(A)\,b$ with $\deg \pi_i =
+i$. Then the polynomials $\pi_i$ are orthogonal for the inner product $(p, q)
+\mapsto b^\top p(A)\, A\, q(A)\, b$, and \eqref{L20:eq:three-term} says
+$\pi_{i+1}(y) = (y - \beta_i)\pi_i(y) - \gamma_i \pi_{i-1}(y)$ for constants
+$\beta_i, \gamma_i$.}
+\end{remark}
+
+\begin{remark}[Implementation note]\label{L20:rem:implementation}
+This was derived assuming exact arithmetic. If you actually implement it,
+you should write the same quantities in a slightly different way, or you
+will run into issues with numerical stability.
+\end{remark}
+
+\added{
+\begin{algorithm}[Conjugate gradient, as derived above]\label{L20:alg:cg}
+Start with $x_0 = 0$ and $d_0 = b$. For $k = 0, 1, 2, \dots$:
+\begin{enumerate}
+  \item compute $Ad_k$ and set $c_k = \dfrac{d_k^\top b}{d_k^\top A d_k}$
+    and $x_{k+1} = x_k + c_k d_k$;
+  \item set $d_{k+1}$ by \eqref{L20:eq:three-term} (without the
+    $d_{k-1}$ term when $k = 0$).
+\end{enumerate}
+Since $\ip{d_j}{Ad_k}_A = (Ad_j)^\top (Ad_k)$ and $\norm{d_k}_A^2 =
+d_k^\top (Ad_k)$, keeping the vectors $Ad_{k-1}$ and $Ad_k$ makes each
+iteration cost one multiplication by $A$ plus $O(n)$ further work. This puts
+Steps~2 and~3 together. The usual form of CG orthogonalizes residuals
+instead of the vectors $Ad_k$ (see the implementation note). In exact
+arithmetic both give the same iterates, since both compute the minimizer
+\eqref{L20:eq:xk}.
+\end{algorithm}
+}
+
+\subsection{Convergence of conjugate gradient}\label{L20:sec:analysis}
+
+We showed that after $k$ iterations, conjugate gradient finds the point of
+minimal $A$-norm in
+\[
+e_0 + \spn(Ae_0, A^2e_0, \dots, A^k e_0).
+\]
+\added{With $x_0 = 0$ we have $e_0 = -x_*$ and $Ae_0 = -b$, so this set is
+$\{x - x_* : x \in \mathcal{K}_k\}$, and minimizing $\norm{e}_A$ over it is
+\eqref{L20:eq:xk}.} So
+\[
+e_k = \Bigl(I + \sum_{j=1}^{k} \psi_j A^j\Bigr) e_0 ,
+\]
+and we know the algorithm finds the coefficients $\psi_j$ that minimize the
+$A$-norm. Let $P_k(\lambda) = 1 + \sum_{j=1}^k \psi_j \lambda^j$ be this
+degree-$k$ polynomial (with constant term $1$), so that $e_k = P_k(A)e_0$.
+Writing $\Lambda(A)$ for the set of eigenvalues of $A$, we get
+\begin{equation}\label{L20:eq:cg-minmax}
+\norm{e_k}_A^2 \le \min_{P_k} \max_{\lambda \in \Lambda(A)} [P_k(\lambda)]^2
+\, \norm{e_0}_A^2 ,
+\end{equation}
+where the minimum is over polynomials $P_k$ of degree $k$ with $P_k(0) = 1$.
+\added{To see this, expand $e_0 = \sum_j \xi_j v_j$ in an orthonormal
+eigenbasis of $A$. For any such $P$, $\norm{P(A)e_0}_A^2 = \sum_j \lambda_j
+P(\lambda_j)^2 \xi_j^2 \le \max_{\lambda \in \Lambda(A)} P(\lambda)^2
+\norm{e_0}_A^2$, and CG does at least as well as every such $P$.}
+
+So if we can construct \emph{any} polynomial $P$ of degree $k$ with $P(0) =
+1$ that is small on all the eigenvalues of $A$, we have proven a bound on
+our error. How good a polynomial can we find? We can do at least as well as
+Chebyshev, so by \eqref{L19:eq:chebyshev-bound},
+\begin{equation}\label{L20:eq:cg-chebyshev}
+\norm{e_k}_A \le 2\Bigl(\frac{\sqrt\kappa - 1}{\sqrt\kappa + 1}\Bigr)^k
+\norm{e_0}_A .
+\end{equation}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=4.6cm, height=4.4cm, axis lines=middle,
+  xmin=0, xmax=8.5, ymin=-1.05, ymax=1.15,
+  xtick={2,7}, ytick={-1,-0.5,0.5,1},
+  tick label style={font=\tiny}, title={$P_0(\lambda)$},
+  xlabel={$\lambda$}, xlabel style={font=\scriptsize,
+    at={(current axis.right of origin)}, anchor=north east}]
+  \addplot[thick, domain=0:8.5] {1};
+  \addplot[only marks, mark=*, mark size=1.2pt] coordinates {(2,1) (7,1)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=4.6cm, height=4.4cm, axis lines=middle,
+  xmin=0, xmax=8.5, ymin=-1.05, ymax=1.15,
+  xtick={2,7}, ytick={-1,-0.5,0.5,1},
+  tick label style={font=\tiny}, title={$P_1(\lambda)$},
+  xlabel={$\lambda$}, xlabel style={font=\scriptsize,
+    at={(current axis.right of origin)}, anchor=north east}]
+  \addplot[thick, domain=0:8.5] {1 - 2*x/9};
+  \addplot[only marks, mark=*, mark size=1.2pt]
+    coordinates {(2,0.5556) (7,-0.5556)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=4.6cm, height=4.4cm, axis lines=middle,
+  xmin=0, xmax=8.5, ymin=-1.05, ymax=1.15,
+  xtick={2,7}, ytick={-1,-0.5,0.5,1},
+  tick label style={font=\tiny}, title={$P_2(\lambda)$},
+  xlabel={$\lambda$}, xlabel style={font=\scriptsize,
+    at={(current axis.right of origin)}, anchor=north east}]
+  \addplot[thick, domain=0:8.5, samples=60] {(1 - x/2)*(1 - x/7)};
+  \addplot[only marks, mark=*, mark size=1.2pt] coordinates {(2,0) (7,0)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=4.6cm, height=4.4cm, axis lines=middle,
+  xmin=0, xmax=8.5, ymin=-1.05, ymax=1.15,
+  xtick={2,7}, ytick={-1,-0.5,0.5,1},
+  tick label style={font=\tiny}, title={$P_2(\lambda)$, clustered},
+  xlabel={$\lambda$}, xlabel style={font=\scriptsize,
+    at={(current axis.right of origin)}, anchor=north east}]
+  \addplot[thick, domain=0:8.5, samples=60] {(1 - x/2)*(1 - x/7)};
+  \addplot[only marks, mark=*, mark size=1.2pt]
+    coordinates {(1.85,0.0552) (2,0) (2.15,-0.052) (6.85,-0.052) (7,0)
+      (7.15,0.0552)};
+\end{axis}
+\end{tikzpicture}
+\caption{The convergence of CG after $k$ iterations depends on how close a
+polynomial $P_k$ of degree $k$ can be to zero on each eigenvalue, given the
+constraint $P_k(0) = 1$. In the first three panels $A$ has eigenvalues $2$
+and $7$ (the example \eqref{L19:eq:example}). The constant $P_0$ is $1$ on both;
+the line shown for $P_1$ is the one that makes $\max(\abs{P_1(2)},
+\abs{P_1(7)})$ smallest; and $P_2(\lambda) = (1 - \lambda/2)(1 -
+\lambda/7)$ vanishes on both eigenvalues, so CG finds the exact solution in
+two steps. The last panel shows the same $P_2$ with three eigenvalues close
+to each of $2$ and $7$ (at $1.85$, $2$, $2.15$ and $6.85$, $7$, $7.15$): with
+clustered eigenvalues a low-degree polynomial is already small on all of them.}\label{L20:fig:polys}
+\end{figure}
+
+\added{\Cref{L20:fig:polys} illustrates a general consequence of
+\eqref{L20:eq:cg-minmax}. If $A$ has only $s$ distinct eigenvalues
+$\lambda_1, \dots, \lambda_s$, then $P(\lambda) = \prod_{j=1}^s (1 -
+\lambda/\lambda_j)$ has $P(0) = 1$ and vanishes on $\Lambda(A)$. So $e_s =
+0$, and CG terminates after $s$ steps (in exact arithmetic).}
+
+\subsubsection{End result}\label{L20:sec:end-result}
+
+Define the condition number $\kappa = \lambda_{\max}/\lambda_{\min}$. The
+running time of CG is bounded by $\sqrt\kappa$: by \eqref{L20:eq:cg-chebyshev},
+\added{$O(\sqrt\kappa \log(1/\epsilon))$ iterations reduce the $A$-norm of the
+error by a factor $\epsilon$.}
+\begin{itemize}
+  \item It can sometimes be better, for example when the eigenvalues are
+    clustered.
+  \item But our analysis is tight in the worst case (and, in fact, in most
+    cases).
+\end{itemize}
+CG tends to be very slow when the matrix is \emph{ill-conditioned}.

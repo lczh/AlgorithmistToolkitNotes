@@ -1,0 +1,264 @@
+
+\Cref{ch:spectral} studied graphs through the eigenvalues of matrices. This
+chapter turns to the geometry of convex bodies in high dimension, where
+intuition from two and three dimensions is often wrong. We start with the
+basic objects and the odd behavior of high-dimensional volume, then polarity
+and norms, and John's theorem on how well an ellipsoid approximates a convex
+body. The Brunn--Minkowski inequality and its consequences lead to a
+randomized algorithm for the volume of a convex body, which brings back
+random walks and conductance from \cref{ch:spectral}. We end with
+concentration of measure and one of its algorithmic uses, the
+Johnson--Lindenstrauss theorem.
+
+\section{Convex Bodies and High-Dimensional Volume}\label{sec:convex-bodies}
+
+This section fixes the basic objects: convex sets, convex functions, convex
+bodies, and a small gallery of examples that covers most of our intuition.
+Then we ask where the volume of a high-dimensional convex body sits. The
+answer (near the boundary, and also near every hyperplane through the center
+of a ball) is a first warning that low-dimensional intuition can mislead us.
+
+\subsection{Definitions and examples}\label{L12:sec:convex}
+
+In this chapter, inner products are written $\ip{x}{y}$, and convex sets are
+called $C$ (later sections also use $K$).
+
+\begin{definition}[Convex sets and functions]\label{L12:def:convex}
+\leavevmode
+\begin{itemize}
+  \item A set $C \subseteq \R^n$ is \emph{convex} if, for any $x, y \in C$
+    and any $t \in [0,1]$, the point $tx + (1-t)y$ is in $C$.
+  \item A function $f : \R^n \to \R$ is \emph{convex} if the region above
+    its graph (in $\R^{n+1}$) is convex.
+  \item A function $f$ is \emph{concave} if $-f$ is convex, so that the
+    region below its graph is convex.
+  \item A \emph{convex body} is a convex set that is compact (closed and
+    bounded) and has nonempty interior (is ``full-dimensional'').
+\end{itemize}
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0, font=\small]
+  \begin{scope}
+    \filldraw[fill=gray!35] plot[smooth cycle, tension=0.8] coordinates
+      {(0,0.3) (0.5,-0.5) (1.6,-0.45) (2.1,0.5) (1.5,1.25) (0.4,1.1)};
+    \draw[thick] (0.5,-0.05) -- (1.65,0.75);
+    \fill (0.5,-0.05) circle (1.3pt) node[left] {$x$};
+    \fill (1.65,0.75) circle (1.3pt) node[right] {$y$};
+    \node at (1.05,1.75) {convex set};
+  \end{scope}
+  \begin{scope}[xshift=3.6cm]
+    \filldraw[fill=gray!35] plot[smooth cycle, tension=0.7] coordinates
+      {(0,0.5) (0.3,-0.5) (0.9,-0.6) (1.05,0.15) (1.4,0.45) (1.9,0.2)
+       (2.05,0.8) (1.2,1.35) (0.3,1.2)};
+    \draw[thick] (0.55,-0.4) -- (1.8,0.5);
+    \fill (0.55,-0.4) circle (1.3pt) node[left] {$x$};
+    \fill (1.8,0.5) circle (1.3pt) node[above left] {$y$};
+    \node at (1.05,1.75) {not a convex set};
+  \end{scope}
+  \begin{scope}[xshift=7.4cm, yshift=-0.6cm]
+    \fill[gray!35] plot[domain=0.3:2.1, samples=40]
+      (\x,{0.6*(\x-1.2)^2+0.4}) -- (2.1,2.2) -- (0.3,2.2) -- cycle;
+    \draw[thick] plot[domain=0.3:2.1, samples=40] (\x,{0.6*(\x-1.2)^2+0.4});
+    \draw[-{Stealth}] (0,0) -- (2.5,0);
+    \draw[-{Stealth}] (0,0) -- (0,2.4);
+    \node at (1.25,2.7) {convex function};
+  \end{scope}
+  \begin{scope}[xshift=10.6cm, yshift=-0.6cm]
+    \fill[gray!35] plot[domain=0.3:2.1, samples=40]
+      (\x,{1.9-0.6*(\x-1.2)^2}) -- (2.1,0.1) -- (0.3,0.1) -- cycle;
+    \draw[thick] plot[domain=0.3:2.1, samples=40] (\x,{1.9-0.6*(\x-1.2)^2});
+    \draw[-{Stealth}] (0,0) -- (2.5,0);
+    \draw[-{Stealth}] (0,0) -- (0,2.4);
+    \node at (1.25,2.7) {concave function};
+  \end{scope}
+\end{tikzpicture}
+\caption{A convex set, a set that is not convex, the (convex) region above
+the graph of a convex function, and the (convex) region below the graph of a
+concave function.}
+\label{L12:fig:convex-defs}
+\end{figure}
+
+\subsubsection{A gallery of convex bodies}\label{L12:sec:gallery}
+
+In Keith Ball's survey of convex geometry~\cite{ball1997elementary}, he
+writes: ``All convex bodies
+behave a bit like Euclidean balls.'' Intuition from this sometimes works and
+sometimes fails. If we add a few more shapes, though, our intuition will very
+rarely be wrong. They are the following (\cref{L12:fig:gallery}).
+\begin{itemize}
+  \item The \emph{Euclidean ball}
+    $B_2^n = \{x \in \R^n \mid \sum_i x_i^2 \le 1\}$.
+  \item An \emph{ellipsoid} $E = \{x \in \R^n \mid x^\top Ax \le 1\}$, for
+    $A$ a positive definite symmetric matrix (in this section $A$ is not an
+    adjacency matrix). We get the sphere if $A = I$. \added{In the notation of
+    later sections, $E = M^{1/2}B_2^n$ with $M = A^{-1}$.}
+  \item The \emph{cube} $B_\infty^n = [-1,1]^n$.
+  \item The \emph{regular simplex}: the convex hull of $n+1$ equally spaced
+    points in $\R^n$.
+  \item The \emph{cross-polytope}
+    \begin{align*}
+      B_1^n &= \Bigl\{x \in \R^n \Bigm| \sum_i\abs{x_i} \le 1\Bigr\}\\
+      &= \conv\bigl(\text{all points of the form }
+        (0, \dots, 0, \pm1, 0, \dots, 0)\bigr)
+      = \conv(\pm\chi_1, \dots, \pm\chi_n),
+    \end{align*}
+    which is the octahedron in $\R^3$.
+  \item The \emph{spherical cone}.
+    \added{It is the convex hull of an $(n-1)$-dimensional ball and a point
+    outside its hyperplane, on the line through its center perpendicular to
+    that hyperplane.}
+  \item Any of the above under a linear transformation.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.9, font=\small, line join=round]
+  \begin{scope}
+    \shade[ball color=gray!35] (0,0) circle (0.85);
+    \draw (0,0) circle (0.85);
+    \draw[dashed] (0,0) ellipse (0.85 and 0.25);
+    \node at (0,-1.3) {ball};
+  \end{scope}
+  \begin{scope}[xshift=2.9cm]
+    \shade[ball color=gray!35, rotate=15] (0,0) ellipse (1.25 and 0.5);
+    \draw[rotate=15] (0,0) ellipse (1.25 and 0.5);
+    \node at (0,-1.3) {ellipsoid};
+  \end{scope}
+  \begin{scope}[xshift=5.4cm, yshift=-0.7cm]
+    \filldraw[fill=gray!55] (0,0) rectangle (1.2,1.2);
+    \filldraw[fill=gray!30] (0,1.2) -- (0.45,1.6) -- (1.65,1.6) -- (1.2,1.2)
+      -- cycle;
+    \filldraw[fill=gray!75] (1.2,0) -- (1.65,0.4) -- (1.65,1.6) -- (1.2,1.2)
+      -- cycle;
+    \node at (0.8,-0.6) {cube};
+  \end{scope}
+  \begin{scope}[xshift=8.2cm, yshift=-0.5cm]
+    \coordinate (P) at (0.7,1.45); \coordinate (Q) at (0,0.2);
+    \coordinate (R) at (1.5,0.35); \coordinate (S) at (0.85,-0.2);
+    \draw[dashed] (Q) -- (R);
+    \filldraw[fill=gray!60] (P) -- (Q) -- (S) -- cycle;
+    \filldraw[fill=gray!35] (P) -- (S) -- (R) -- cycle;
+    \node at (0.75,-0.8) {simplex};
+  \end{scope}
+  \begin{scope}[xshift=11.2cm]
+    \coordinate (T) at (0,0.95); \coordinate (D) at (0,-0.95);
+    \coordinate (Lf) at (-0.95,0); \coordinate (Rt) at (0.95,0);
+    \coordinate (F) at (-0.3,-0.25); \coordinate (K) at (0.3,0.25);
+    \draw[dashed] (T) -- (K) -- (D) (Lf) -- (K) -- (Rt);
+    \filldraw[fill=gray!55] (T) -- (Lf) -- (F) -- cycle;
+    \filldraw[fill=gray!35] (T) -- (F) -- (Rt) -- cycle;
+    \filldraw[fill=gray!70] (D) -- (Lf) -- (F) -- cycle;
+    \filldraw[fill=gray!50] (D) -- (F) -- (Rt) -- cycle;
+    \node at (0,-1.3) {cross-polytope};
+  \end{scope}
+  \begin{scope}[xshift=13.3cm]
+    \draw (0,0) -- (2,0.9) (0,0) -- (2,-0.9);
+    \draw (2,0) ellipse (0.3 and 0.9);
+    \draw (1,0.45) arc[start angle=90, end angle=270, x radius=0.15,
+      y radius=0.45];
+    \draw[dashed] (1,-0.45) arc[start angle=-90, end angle=90,
+      x radius=0.15, y radius=0.45];
+    \node at (1.1,-1.3) {spherical cone};
+  \end{scope}
+\end{tikzpicture}
+\caption{The gallery of convex bodies.}
+\label{L12:fig:gallery}
+\end{figure}
+
+\subsection{Where is high-dimensional volume concentrated?}
+\label{L12:sec:volume}
+
+One of the more counterintuitive properties of convex bodies is where their
+volume is concentrated. Let us first look at the square $[-1,1]^2$. How big
+an inscribed (concentric) cube do we need to get, say, $1/100$ of the volume?
+We need the subcube $[-0.1, 0.1]^2$. What about the 100-dimensional cube
+$[-1,1]^{100}$? There we need $[-0.955, 0.955]^{100}$
+\added{(since $0.955^{100} = e^{100\ln 0.955} \approx e^{-4.6} \approx
+0.010$)}. So almost all the volume is concentrated near the boundary. We get
+the same thing for Euclidean balls, of course. \added{Scaling the ball by
+$1-\epsilon$ multiplies its volume by $(1-\epsilon)^n \le e^{-\epsilon n}$,
+so all but a fraction $e^{-\epsilon n}$ of the volume of $B_2^n$ lies within
+distance $\epsilon$ of its boundary.}
+
+\subsubsection{Balls versus cubes}\label{L12:sec:balls-cubes}
+
+How big a cube do we need to get total volume $1$? The cube $[0,1]^n$. How
+big a ball do we need? One can compute by basic calculus that the volume of
+the $n$-dimensional ball of radius $r$ is
+\begin{equation}\label{L12:eq:ball-volume}
+  \vol(rB_2^n) = \frac{r^n\pi^{n/2}}{\Gamma\bigl(\frac n2 + 1\bigr)} ,
+  \qquad\text{and}\qquad
+  \added{\vol(B_2^n)} \approx \Bigl(\sqrt{\frac{2\pi e}{n}}\Bigr)^n .
+\end{equation}
+(This is a good exercise if it is new to you.)\footnote{\added{By Stirling's
+formula, the approximation holds up to a factor polynomial in $n$:
+$\vol(B_2^n) = (1+o(1))\,(2\pi e/n)^{n/2}/\sqrt{\pi n}$.}}
+So we need a radius of about
+\[
+  \sqrt{\frac{n}{2\pi e}}
+\]
+to get volume~$1$, and balls are much smaller than cubes! Why is this
+happening?
+
+\subsubsection{Slices of the ball}\label{L12:sec:slices}
+
+How big is an $(n-1)$-dimensional slice of the $n$-dimensional ball? So how
+does the volume of the slice vary as a function of its distance from the
+``equator'' (\cref{L12:fig:slices})? \added{The slice
+$\{x \in B_2^n : x_n = h\}$ at height $h \in [-1,1]$ is an
+$(n-1)$-dimensional ball of radius $\sqrt{1-h^2}$, so its
+$(n-1)$-dimensional volume is
+\[
+  (1-h^2)^{(n-1)/2}\vol_{n-1}(B_2^{n-1})
+  \le e^{-(n-1)h^2/2}\vol_{n-1}(B_2^{n-1}) ,
+\]
+using $1 - h^2 \le e^{-h^2}$. So, as a function of $h$, the volume of the
+slice falls off like a Gaussian with standard deviation about
+$1/\sqrt{n-1}$. Most of the volume of the ball lies within distance
+$O(1/\sqrt n)$ of the equator.}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small]
+  \begin{scope}
+    \draw (0,0) circle (1.3);
+    \filldraw[fill=gray!40] (0,0) ellipse (1.3 and 0.25);
+    \node at (0,-1.8) {a slice through the center};
+  \end{scope}
+  \begin{scope}[xshift=5cm, yshift=1.2cm]
+    \draw (0,0) circle (0.17);
+    \draw (0,-0.75) circle (0.48);
+    \draw (0,-2.6) circle (1.31);
+    \draw[dashed] (-0.13,0.3) -- (-0.13,-4.0);
+    \draw[dashed] (0.13,0.3) -- (0.13,-4.0);
+    \node at (0,-4.25) {$96\%$};
+    \node[right] at (2,0) {$n = 2$};
+    \node[right] at (2,-0.75) {$n = 16$};
+    \node[right] at (2,-2.6) {$n = 120$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: a ball and its central slice. Right: three disks labeled
+$n = 2$, $n = 16$, $n = 120$, of increasing size, crossed by a vertical strip
+of fixed width labeled $96\%$. \added{\unclear{As in Keith Ball's
+survey~\cite{ball1997elementary}, these are balls of volume one} in these
+dimensions, of radius about
+$\sqrt{n/(2\pi e)}$, and the strip is the slab of width~$1$ about the equator
+(not drawn to scale). In high dimension this slab contains about $96\%$ of
+the volume of a ball of volume one (for $n = 120$, $95.8\%$), since the slice
+volumes are close to a Gaussian density with standard deviation
+$1/\sqrt{2\pi e}$. So the ball grows with $n$, but its volume stays near the
+equator.}}
+\label{L12:fig:slices}
+\end{figure}
+
+So most of the volume lies near the hyperplane through the origin
+$\{x_n = 0\}$. But we could do the same with any hyperplane, so most of the
+volume lies near any subspace of dimension $n-1$. So most of the volume
+should lie near their intersection, that is, near the center of the ball,
+right? No, since most of the volume lies near the boundary\dots\ We have to
+be careful about low-dimensional intuition. \added{The problem is applying
+``most of the volume'' to $n$ hyperplanes at once. Each slab around a
+hyperplane misses only a small fraction of the volume, but these fractions,
+added up over $n$ hyperplanes, need not be small.}

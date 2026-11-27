@@ -1,0 +1,65 @@
+% Chapter 6, "Conductance controls mixing": a random walk on two dense random
+% clusters joined by a sparse cut, in three snapshots.
+% Computed by figures/gen/L06-cut-mixing.py, which writes the coordinates
+% (cm), probabilities, dot radii and label positions to figures/data/.
+% Dot radius = 10.6pt * sqrt(probability), so dot area is proportional to
+% the probability, with the same scale in every panel.
+\pgfplotsset{
+  L06cut/.style={
+    hide axis, clip=false, scale only axis,
+    x=#1cm, y=#1cm,
+    xmin=-7.1, xmax=7.1, ymin=-2.7, ymax=2.7,
+    title style={font=\small, yshift=-1ex},
+  },
+  L06cut edges/.style={
+    % Edges are separated by "nan nan" rows (blank lines make pgfplots
+    % print a missing-character warning per line).
+    no markers, gray!80!black, line width=0.25pt,
+    unbounded coords=jump, forget plot,
+  },
+  % Blue dots whose radius (pt) is read from column #1 of the vertex table.
+  L06cut dots/.style={
+    scatter, only marks, mark=*, point meta=\thisrow{pi},
+    scatter/use mapped color={draw=blue!75!black, fill=blue!75!black},
+    visualization depends on={\thisrow{#1} \as \dotradius},
+    scatter/@pre marker code/.append style={/tikz/mark size=\dotradius pt},
+  },
+  % Boxed labels; their centers (columns pix/piy or rx/ry) are precomputed.
+  L06cut labels/.style={
+    only marks, mark=none, nodes near coords, point meta=explicit symbolic,
+    every node near coord/.style={font=\tiny, anchor=center, inner sep=0.8pt,
+      draw=black!45, line width=0.2pt, fill=white},
+  },
+}
+\def\LsixV{figures/data/L06-cut-mixing-vertices.dat}
+\def\LsixE{figures/data/L06-cut-mixing-edges.dat}
+\begin{tikzpicture}
+  \begin{axis}[L06cut=1, title={(a) Stationary distribution $\pi(v) = d(v)/2m$}]
+    \addplot[L06cut edges] table[x=x, y=y] {\LsixE};
+    \addplot[L06cut dots=rpi] table[x=x, y=y] {\LsixV};
+    \addplot[L06cut labels] table[x=pix, y=piy, meta=labpi] {\LsixV};
+  \end{axis}
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}
+  \begin{axis}[L06cut=0.52, title={(b) The walk at $t = 20$}]
+    \addplot[L06cut edges] table[x=x, y=y] {\LsixE};
+    \addplot[L06cut dots=r20] table[x=x, y=y] {\LsixV};
+  \end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+  \begin{axis}[L06cut=0.52, title={Stationary distribution, drawn the same way}]
+    \addplot[L06cut edges] table[x=x, y=y] {\LsixE};
+    \addplot[L06cut dots=rpi] table[x=x, y=y] {\LsixV};
+  \end{axis}
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}
+  \begin{axis}[L06cut=1, title={(c) The walk at $t = 90$, labeled with $p_t(v)/\pi(v)$}]
+    \addplot[L06cut edges] table[x=x, y=y] {\LsixE};
+    \addplot[L06cut dots=r90] table[x=x, y=y] {\LsixV};
+    \addplot[L06cut labels] table[x=rx, y=ry, meta=labr] {\LsixV};
+  \end{axis}
+\end{tikzpicture}

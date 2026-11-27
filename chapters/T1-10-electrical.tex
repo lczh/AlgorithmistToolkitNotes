@@ -1,0 +1,328 @@
+\section{Electrical Networks and Effective Resistance}\label{sec:electrical}
+
+Spectral sparsification samples each edge $e$ with probability proportional
+to $b_e^\top L_G^\dagger b_e$ (\cref{L10:sec:sampling}). This section explains
+what these numbers mean: if we view the graph as an electrical network with a
+unit resistor on every edge, $b_e^\top L_G^\dagger b_e$ is the \emph{effective
+resistance} of $e$. We review electrical networks, write Ohm's law and
+conservation of current with the incidence matrix and the Laplacian, and
+describe effective resistance both as a potential difference and as an
+energy. We then connect electrical potentials to random walks: the
+probability that a random walk reaches one vertex before another is given by
+electrical potentials. \Cref{sec:spanning-trees} gives one more application
+of the electrical view.
+
+\subsection{Electrical networks}\label{L11:sec:electrical}
+
+Graphs will become circuits: an edge $e$ with weight $w_e$ becomes a resistor
+with resistance $r_e = 1/w_e$. (We also write $c_e = w_e$,
+the \emph{conductance} of the resistor.) Each vertex $a$ has a
+\emph{potential}, or voltage, $\psi(a)$, and each
+edge $e$ carries a \emph{current} $i(e)$. For an edge $e = (a,b)$, current
+and voltage obey Ohm's law,
+\begin{equation}\label{L11:eq:ohm-edge}
+  i(e) = \frac{\psi(a) - \psi(b)}{r_e} ,
+\end{equation}
+where a positive $i(e)$ means that current flows from $a$ to $b$. The
+network has \emph{internal nodes} and \emph{boundary nodes}. At internal
+nodes, the total current in equals the total current out. At boundary nodes,
+current enters or leaves the network from outside, for example at the two
+terminals of a battery connected to the network (\cref{L11:fig:circuit}).
+
+\begin{figure}[ht]
+\centering
+\input{figures/L11-fig-circuit}
+\caption{An electrical network driven by a battery.}
+\label{L11:fig:circuit}
+\end{figure}
+
+\subsubsection{Effective resistance}\label{L11:sec:reff-intro}
+
+Treat each edge as a resistor of resistance~$1$. (If an edge had capacity
+$c$, we would use resistance $1/c$.) The \emph{effective resistance}
+$\Reff(e)$ of an edge $e$ is the resistance between the endpoints of $e$ in
+the whole network.
+
+\begin{example}[A triangle]\label{L11:ex:triangle}
+Take the triangle on the vertices $u, v, a$ with unit resistors, and let
+$e = (u,v)$. Between $u$ and $v$ there are two routes: the edge $(u,v)$, of
+resistance~$1$, and the path through $a$, whose resistance is~$2$. The
+resistance from $u$ to $v$ is therefore
+\[
+  \Reff(u,v) = \frac{1}{1/2 + 1/1} = \frac23 .
+\]
+\end{example}
+
+Equivalently, $\Reff(e)$ is the potential difference between the endpoints of
+$e$ when one unit of current flows from one endpoint to the other. In the
+triangle, send one unit of current from $u$ to $v$: two thirds of it go along
+the edge $(u,v)$ and one third along the path through $a$. Ohm's law in the
+form $\psi = i\,r$ (potential difference equals current times resistance)
+gives, with the potential of $a$ set to~$0$,
+\[
+  \psi(u) = \tfrac13, \qquad \psi(a) = 0, \qquad \psi(v) = -\tfrac13
+\]
+(\cref{L11:fig:triangle}), and the potential difference is
+$\psi(u) - \psi(v) = \frac23$, as before.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.25, font=\small,
+  vtx/.style={circle, draw, inner sep=1.5pt, minimum size=16pt}]
+  \node[vtx] (u) at (0,0) {$u$};
+  \node[vtx] (v) at (4,0) {$v$};
+  \node[vtx] (a) at (2,-2) {$a$};
+  \draw[-{Stealth[length=5pt]}] (u) -- (v);
+  \draw[-{Stealth[length=5pt]}] (u) -- (a);
+  \draw[-{Stealth[length=5pt]}] (a) -- (v);
+  \node[above] at (2,0.05) {$r_{(u,v)} = 1,\ i_{\added{(u,v)}} = \frac23$};
+  \node[left] at (0.85,-1.15) {$r_{(u,a)} = 1,\ i_{(u,a)} = \frac13$};
+  \node[right] at (3.15,-1.15) {$r_{(a,v)} = 1,\ i_{\added{(a,v)}} = \frac13$};
+  \node[left] at (-0.35,0) {$\psi(u) = \frac13$};
+  \node[right] at (4.35,0) {$\psi(v) = -\frac13$};
+  \node[below] at (2,-2.35) {$\psi(a) = 0$};
+\end{tikzpicture}
+\caption{One unit of current from $u$ to $v$ in the triangle of
+\cref{L11:ex:triangle}: resistances, currents (arrows give the direction of
+flow) and potentials.}
+\label{L11:fig:triangle}
+\end{figure}
+
+\subsection{Laplacians and electrical flow}\label{L11:sec:laplacian-flow}
+
+Now let $G$ be a connected graph whose edges have conductances $c_e > 0$
+(an unweighted graph has $c_e = 1$), resistances $r_e = 1/c_e$, and let
+$C = \diag(c)$. Orient each edge arbitrarily, and let $B \in \R^{m\times n}$
+be the signed edge-vertex incidence matrix:
+\[
+  B(e,x) = \begin{cases}
+    1 & \text{if $x$ is the head of $e$,}\\
+    -1 & \text{if $x$ is the tail of $e$,}\\
+    0 & \text{otherwise.}
+  \end{cases}
+\]
+For an edge $e = (u,v)$ with head $u$ and tail $v$, the row of $B$ indexed by
+$e$ is $b_e^\top = (\chi_u - \chi_v)^\top$, and
+\begin{equation}\label{L11:eq:laplacian-factor}
+  L = B^\top CB = \sum_{e\in E} c_e b_eb_e^\top .
+\end{equation}
+Let $\psi \in \R^V$ be the potentials and $i \in \R^E$ the currents, where a
+positive $i(e)$ means current flowing from the head of $e$ to its tail.
+Since $(B\psi)(e) = \psi(u) - \psi(v)$, Ohm's law \eqref{L11:eq:ohm-edge}
+for all edges at once reads
+\begin{equation}\label{L11:eq:ohm}
+  i = CB\psi, \qquad i \in \R^E,\ \psi \in \R^V .
+\end{equation}
+Let $i_{\mathrm{ext}} \in \R^V$ record the current that enters the network
+from outside at each vertex; it is zero at internal nodes. Conservation of
+current says
+\begin{equation}\label{L11:eq:conservation}
+  i_{\mathrm{ext}} = B^\top i, \qquad i_{\mathrm{ext}} \in \R^V ,
+\end{equation}
+\added{since $(B^\top i)(x) = \sum_{e:\,x \text{ head of } e} i(e) -
+\sum_{e:\,x \text{ tail of } e} i(e)$ is the net current flowing out of $x$
+along the edges, and this has to equal the current entering $x$ from outside.}
+Substituting \eqref{L11:eq:ohm} into \eqref{L11:eq:conservation} and using
+\eqref{L11:eq:laplacian-factor},
+\begin{equation}\label{L11:eq:potentials}
+  i_{\mathrm{ext}} = L\psi, \qquad \psi = L^\dagger i_{\mathrm{ext}} .
+\end{equation}
+\added{For the second formula, recall that $\ker L = \spn(\1)$, since $G$ is
+connected. The external currents add up to zero,
+$\1^\top i_{\mathrm{ext}} = (B\1)^\top i = 0$, so $i_{\mathrm{ext}}$ lies in
+$\im(L) = \1^\perp$ and $LL^\dagger i_{\mathrm{ext}} = i_{\mathrm{ext}}$. Every
+solution of $L\psi = i_{\mathrm{ext}}$ differs from $L^\dagger i_{\mathrm{ext}}$ by a
+multiple of $\1$, which changes neither the potential differences nor the
+currents.}
+
+\begin{definition}[Effective resistance]\label{L11:def:reff}
+Let $G$ be connected, let $s, t$ be vertices, and let
+$b_{st} = \chi_s - \chi_t$. The \emph{effective resistance} $\Reff(s,t)$ is
+the potential difference $\psi(s) - \psi(t)$ when one unit of current flows
+from $s$ to $t$, that is, when $i_{\mathrm{ext}} = b_{st}$. By
+\eqref{L11:eq:potentials} the potentials are then $\psi = L^\dagger b_{st}$, so
+\begin{equation}\label{L11:eq:reff}
+  \Reff(s,t) = b_{st}^\top\psi = b_{st}^\top L^\dagger b_{st} .
+\end{equation}
+For an edge $e = (u,v)$ we write $\Reff(e) = \Reff(u,v) = b_e^\top L^\dagger b_e$.
+\end{definition}
+
+\subsubsection{Electrical flows and energy}\label{L11:sec:energy}
+
+Another way to understand effective resistance is through energy. In this
+subsection $\mathcal{E}(f)$ denotes the \emph{energy} of a flow
+$f \in \R^E$,
+\begin{equation}\label{L11:eq:energy}
+  \mathcal{E}(f) = \sum_{e\in E} f(e)^2 r_e = f^\top C^{-1} f .
+\end{equation}
+The flow coming from potentials $\psi$ is $f = CB\psi$, by Ohm's law
+\eqref{L11:eq:ohm}, and its energy is
+\[
+  f^\top C^{-1}f = (\psi^\top B^\top C)C^{-1}(CB\psi) = \psi^\top B^\top CB\psi
+  = \psi^\top L\psi .
+\]
+For the electrical potentials of one unit of current from $s$ to $t$,
+$\psi = L^\dagger b_{st}$, this gives
+\begin{equation}\label{L11:eq:energy-reff}
+  (L^\dagger b_{st})^\top L(L^\dagger b_{st}) = b_{st}^\top L^\dagger LL^\dagger b_{st}
+  = b_{st}^\top L^\dagger b_{st} = \Reff(s,t) ,
+\end{equation}
+\added{where $L^\dagger LL^\dagger = L^\dagger$ since
+$L^\dagger LL^\dagger = \sum_{i:\lambda_i \ne 0}\frac{1}{\lambda_i}\cdot\lambda_i\cdot
+\frac{1}{\lambda_i}\,v_iv_i^\top$.} So the effective resistance between $s$
+and $t$ is the energy of the unit electrical flow from $s$ to $t$.
+
+\subsection{Sparsification by effective resistances}
+\label{L11:sec:sparsify-reff}
+
+Comparing \eqref{L11:eq:reff} with \eqref{L10:eq:qe-norm} answers the
+question left open in \cref{L10:sec:sampling}: the numbers $\norm{q_e}^2$ are
+effective resistances.
+
+\begin{corollary}\label{L11:cor:pe-reff}
+Let $G$ be a connected unweighted graph. The sampling probabilities \eqref{L10:eq:pe} of
+the spectral sparsification algorithm are
+\[
+  p_e = \frac{\norm{q_e}^2}{n-1} = \frac{\Reff(e)}{n-1} .
+\]
+\added{In particular, $\sum_{e\in E}\Reff(e) = n-1$ (this identity is known
+as Foster's theorem).}
+\end{corollary}
+
+\begin{proof}
+By \eqref{L10:eq:qe-norm} and \eqref{L11:eq:reff},
+$\norm{q_e}^2 = b_e^\top L_G^\dagger b_e = \Reff(e)$. \added{The sum is
+$\sum_e\norm{q_e}^2 = n-1$ (\cref{L10:sec:sampling}).}
+\end{proof}
+
+\added{So the spectral analogue of the importance sampling of
+Bencz\'ur--Karger~\cite{benczur1996approximating} is sampling by effective
+resistance. Edges that are the only
+connection between two parts of the graph get sampled often. If $e$ is a
+bridge, all of any current between its endpoints crosses $e$, so
+$\Reff(e) = 1$. Edges in dense, well-connected parts are sampled rarely, and
+get large weights when they are sampled. In the complete graph $K_n$,
+$L^\dagger = \frac1n(I - \frac1nJ)$, so every edge has $\Reff(e) = 2/n$.}
+
+\Cref{L11:fig:reff-examples} is a picture of a graph that illustrates
+effective resistances. \added{Thicker edges have larger effective
+resistance: the edges inside the dense clusters are thin, and the edges that
+are among few connections between parts of the graph are thick.}
+
+\begin{figure}[ht]
+\centering
+\input{figures/L11-reff-examples}
+\caption{Effective resistance examples. \added{The dense pieces are random
+graphs, and each edge is drawn with line width proportional to its
+effective resistance.}}
+\label{L11:fig:reff-examples}
+\end{figure}
+
+\subsection{Random walks and electrical potentials}\label{L11:sec:walks}
+
+\subsubsection{Motivating questions}\label{L11:sec:motivating}
+
+A classic problem in probability is the \emph{drunkard's walk}. The vertices
+$0, 1, \dots, 8$ lie on a path (\cref{L11:fig:drunkard}); vertex~$0$ is the
+bar and vertex~$8$ is the house. A drunkard goes left or right with
+probability $1/2$ at each step, and stops on reaching either the bar or the
+house.
+\begin{itemize}
+  \item If the drunkard starts at node $i$, what is the probability of
+    getting home before reaching the bar?
+  \item What if the drunkard sort of knows which way the house is, and goes
+    right with probability $0.6$ and left with probability $0.4$?
+  \item One could ask the same kind of question in other ways. Go to a
+    casino with \$100, and repeatedly gamble \$1 per hand on blackjack. What
+    is the probability that you triple your money before you go broke? How
+    does this probability change if you count cards?
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1,
+  dot/.style={circle, fill, inner sep=1.8pt}]
+  \draw (0,0) -- (8,0);
+  \foreach \i in {0,...,8} {
+    \node[dot] at (\i,0) {};
+    \node[above] at (\i,0.1) {$\i$};
+  }
+  \node[below] at (0,-0.1) {(Bar)};
+  \node[below] at (8,-0.1) {(House)};
+\end{tikzpicture}
+\caption{The drunkard's walk on the path $0, 1, \dots, 8$.}
+\label{L11:fig:drunkard}
+\end{figure}
+
+We can modify the question, to make it a bit harder, and so as not to leave
+the impression that the theory is just about drinking and gambling.
+After finishing a problem set, a sleep-deprived student wanders the MIT
+tunnels, starting under building~2. The student wants to go home to
+building~62, and leaves the tunnels at building~54. If the student reaches
+the Stata Center, they get disoriented and pass out. What is the probability
+that the student makes it home before passing out? We model the tunnels as a
+graph whose \emph{absorbing states} are the exit at 54 and the
+vertices at the Stata Center (\cref{L11:fig:tunnels}).
+
+\begin{figure}[ht]
+\centering
+\input{figures/L11-fig-tunnels}
+\caption{The MIT tunnels as a graph with absorbing states (the map is
+schematic, after the MIT Department of Facilities tunnel map).}
+\label{L11:fig:tunnels}
+\end{figure}
+
+\subsubsection{Electrical potentials and walk probabilities}
+\label{L11:sec:walk-potentials}
+
+Here is the general question. We have a graph $G$ and vertices $x$, $s$, and
+$t$, all distinct. Start a random walk at $x$, and stop when it hits $s$ or
+$t$. Let $F(x)$ be the probability that the walk hits $s$ before $t$. How can
+we compute $F$? \added{We assume $G$ is connected, so the walk hits
+$\{s,t\}$ with probability~$1$.}
+
+Clearly $F(s) = 1$ and $F(t) = 0$. At a vertex $x \notin \{s,t\}$, the walk
+goes to each neighbor with probability $\frac{1}{d(x)}$. Conditioning on the
+first step,
+\begin{align}
+  F(x) &= \sum_{y:\,(x,y)\in E} \Pr[\text{go from $x$ to $y$}]\,
+          \Pr[\text{hit $s$ before $t$ if we start at $y$}] \notag\\
+       &= \sum_{y:\,(x,y)\in E} \frac{1}{\added{d(x)}}F(y),
+  \qquad\text{so}\qquad
+  \added{d(x)}F(x) - \sum_{y:\,(x,y)\in E} F(y) = 0 .
+  \label{L11:eq:harmonic}
+\end{align}
+The left side of the last equation is $(LF)(x)$,
+so if we treat $F$ as a vector, \eqref{L11:eq:harmonic} says that $LF$
+vanishes outside $\{s,t\}$. So $LF = b_{st}$, \added{up to a scalar factor.
+The factor is $1/\Reff(s,t)$, which need not equal~$1$. Since
+$\1^\top L = 0$, we have $(LF)(t) = -(LF)(s)$, so $LF = c\,b_{st}$ with
+$c = (LF)(s)$. Let $\psi = L^\dagger b_{st}$ be the potentials of one unit of
+current from $s$ to $t$. Then $L(F - c\psi) = 0$, so $F - c\psi$ is a
+multiple of $\1$. Taking the difference of the values at $s$ and $t$ gives
+$1 = F(s) - F(t) = c(\psi(s) - \psi(t)) = c\Reff(s,t)$. So
+\begin{equation}\label{L11:eq:F-potential}
+  F = \frac{\psi - \psi(t)\1}{\Reff(s,t)} ,
+\end{equation}
+the potentials when a current of $1/\Reff(s,t)$ flows from $s$ to $t$,
+shifted so that $t$ has potential~$0$ (and then $s$ has potential~$1$). In
+particular, $F$ is determined uniquely by \eqref{L11:eq:harmonic} and the
+values $F(s) = 1$, $F(t) = 0$.}
+
+So the answer is given by electrical potentials! This can be generalized,
+and there is another way to think about it: \emph{discrete harmonic
+functions}. \added{By \eqref{L11:eq:harmonic}, $F$
+is harmonic at every vertex other than $s$ and $t$: its value at $x$ is the
+average of its values at the neighbors of $x$.}
+
+\begin{example}[The drunkard's walk]\label{L11:ex:drunkard}
+\added{On the path of \cref{L11:fig:drunkard}, take $s = 8$ (the house) and
+$t = 0$ (the bar). Harmonicity says $F(i) = \frac12(F(i-1) + F(i+1))$ for
+$1 \le i \le 7$, so $F$ is linear along the path. With $F(8) = 1$ and
+$F(0) = 0$, this gives $F(i) = i/8$. In electrical terms, the eight unit
+resistors are in series, so $\Reff(8,0) = 8$, and a current of $1/8$ drops
+the potential by $1/8$ across each edge. The tunnel question has the same
+form: $s$ is the exit at building~54, and the vertices at the Stata Center
+together play the role of $t$ (set $F = 0$ at all of them).}
+\end{example}
+

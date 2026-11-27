@@ -1,0 +1,99 @@
+\section{Preconditioning}\label{sec:preconditioning}
+
+By \cref{L20:sec:end-result}, conjugate gradient needs about $\sqrt\kappa$
+iterations, so it is slow when $A$ is ill-conditioned. When $\kappa$ is large,
+one solves a \emph{preconditioned} system instead: an equivalent system with
+a much smaller condition number. This section shows how to do this while
+keeping the system symmetric and positive definite, so that conjugate
+gradient still applies, and where preconditioners come from.
+
+\subsection{Preconditioned systems}\label{L20:sec:preconditioning}
+
+What do we do if $\kappa$ is really big? It is not totally hopeless. For
+example, take
+\[
+A = \begin{pmatrix} 10000 & 777 & 123 \\ 0.1 & 1 & 0.2 \\ 0.002 & 0.001 & 0.01
+\end{pmatrix}.
+\]
+Here $\kappa \approx 1{,}000{,}000$, and this gets squared when you compute
+$A^\top A$. \added{Since this $A$ is not symmetric, $\kappa$ here is the
+ratio of its largest to smallest singular value. Numerically,
+$\kappa(A) \approx 1.04 \times 10^6$ and $\kappa(A^\top A) \approx 1.09 \times
+10^{12}$.}
+However, with $D$ the diagonal part of $A$, \added{$D = \diag(10000, 1,
+0.01)$},
+\[
+D^{-1} A = \begin{pmatrix} 1 & 0.0777 & 0.0123 \\ 0.1 & 1 & 0.2 \\ 0.2 & 0.1 & 1
+\end{pmatrix}
+\]
+is quite well-conditioned \added{($\kappa(D^{-1}A) \approx 1.45$)}. So we
+could just solve $D^{-1}Ax = D^{-1}b$ instead, which is much nicer.
+
+More generally, suppose we want to solve $Ax = b$ where $A$ is not
+well-conditioned (that is, $\kappa$ is big). Suppose we know some positive
+definite $M$ that approximates $A$ but is easy to invert. We can instead
+solve
+\[
+M^{-1} A x = M^{-1} b ,
+\]
+which ought to have a much better condition number. There are
+complications:
+\begin{itemize}
+  \item \emph{Where do we get $M$?} This is a hard question, with no general
+    answer.
+  \item \emph{It is expensive to compute $M^{-1}A$.} Don't! \added{An
+    iterative method only needs products $M^{-1}(Av)$, which cost one
+    multiplication by $A$ and one solve with $M$.}
+  \item \emph{$M^{-1}A$ may not be symmetric or positive definite.} See
+    \cref{L20:sec:symmetric}.
+\end{itemize}
+
+\subsubsection{Making the system symmetric and positive definite}\label{L20:sec:symmetric}
+
+We can use a trick similar to the one we used to make adjacency matrices
+symmetric (passing from $W = AD^{-1}$ to $D^{-1/2}AD^{-1/2}$ in
+\cref{L05:sec:normalized}). We can factor $M = EE^\top$, because $M$ is positive
+definite \added{(for example $E = M^{1/2}$, or a Cholesky factor)}. Then
+$M^{-1}A$ and $E^{-1}\added{A}E^{-\top}$ have the same eigenvalues: $v$ is an
+eigenvector of $M^{-1}A$ if and only if $E^\top v$ is an eigenvector of
+$E^{-1}\added{A}E^{-\top}$. \added{If $M^{-1}Av = \lambda v$, then
+$E^{-\top}E^{-1}Av = \lambda v$, so $E^{-1}A E^{-\top}(E^\top v) = \lambda
+E^\top v$, and the steps reverse. Also, $E^{-1}AE^{-\top}$ is symmetric and
+positive definite.}
+
+So we can solve
+\[
+E^{-1} A E^{-\top} \hat x = E^{-1} b, \qquad\text{with } \hat x = E^\top x .
+\]
+Use conjugate gradient to find $\hat x$, then compute $x$.
+
+\textbf{New problem:} it might be hard to compute the factorization
+$M = EE^\top$. This is not a big deal: if you look at the formulas for
+conjugate gradient, the actual iterations only use $M^{-1}$, not $E$. The
+matrix $E$ is only used when computing inner products, which give
+\[
+(\text{something} \cdot E^{-\top})(E^{-1} \cdot \text{something})
+= \text{something} \cdot M^{-1} \cdot \text{something} .
+\]
+
+\added{We can check this directly for the version of CG in
+\cref{L20:alg:cg}. Run it on $\hat A = E^{-1}AE^{-\top}$ and $\hat b =
+E^{-1}b$, and write each direction as $\hat d_i = E^\top u_i$. Then $u_0 =
+E^{-\top}E^{-1}b = M^{-1}b$. Since $\hat A \hat d_i = E^{-1}Au_i$, the step
+$\hat d_{i+1} = \hat A\hat d_i - (\cdots)$ becomes $u_{i+1} = M^{-1}Au_i -
+(\cdots)$. The coefficients are $\ip{\hat d_j}{\hat A \hat d_i}_{\hat A} =
+(Au_j)^\top M^{-1} (Au_i)$, $\norm{\hat d_i}_{\hat A}^2 = u_i^\top A u_i$ and
+$\hat d_i^\top \hat b = u_i^\top b$. Finally $x = E^{-\top}\hat x = \sum_i
+c_i u_i$. Only $A$ and $M^{-1}$ appear.}
+
+\subsubsection{Where do preconditioners come from?}\label{L20:sec:where}
+
+Designing preconditioners is more art than science. There are different
+preconditioners for different classes of matrices. A very useful case is
+Laplacians of graphs, and here the spectral graph theory of
+\cref{ch:spectral} already gives us some preconditioners.
+\added{For example, let $H$ be an $\epsilon$-spectral sparsifier of $G$
+(\cref{L10:sec:spectral}), so that $(1-\epsilon)L_G \preceq L_H \preceq
+(1+\epsilon)L_G$. Then, on the space orthogonal to $\1$, the preconditioned
+matrix with $M = L_H$ has condition number at most
+$(1+\epsilon)/(1-\epsilon)$.}

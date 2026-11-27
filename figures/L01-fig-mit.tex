@@ -1,0 +1,51 @@
+% Figure L01:fig:mit: a graph with 9821 vertices and 14131 edges (28262
+% nonzeros in its adjacency matrix), vertices in random order: sparsity
+% pattern, random coordinates, spectral coordinates (v2, v3).
+% Data: figures/data/L01-fig-mit-{spy.png,random.dat,spectral.dat}, computed
+% by figures/gen/L01-fig-mit.py. The sparsity pattern of all 28262 nonzeros is
+% a 400 x 400 1-bit raster (that many vector marks exceed pdflatex's memory).
+% The random-coordinates panel is downsampled to a random sample of 3000 of
+% the 14131 edges, and the spectral panel draws each run of degree-2
+% subdivision vertices u-x-...-w as the single segment u-w (the dropped
+% vertices lie on it up to ~5e-4 of the panel width); see the script.
+\begin{tikzpicture}
+  \pgfplotsset{
+    l01mit/.style={
+      scale only axis,
+      width=0.27\linewidth, height=0.27\linewidth,
+      tick label style={font=\tiny},
+      title style={font=\scriptsize, yshift=-1.2ex, align=center},
+      scaled ticks=false,
+      tick label style={/pgf/number format/fixed},
+    },
+  }
+  % matrix entry (i, j) sits at x = j, y = 9822 - i (row 1 at the top)
+  \begin{axis}[l01mit, name=spy,
+      xmin=0, xmax=9822, ymin=0, ymax=9822, axis on top,
+      xtick={0,2000,...,8000},
+      ytick={1822,3822,5822,7822,9822},
+      yticklabels={8000,6000,4000,2000,0},
+      xticklabel style={/pgf/number format/1000 sep={}},
+      xlabel={\tiny $nz = 28262$}, xlabel style={yshift=1.2ex},
+      title={Sparsity pattern for another graph}]
+    \addplot graphics[xmin=0.5, xmax=9821.5, ymin=0.5, ymax=9821.5]
+      {figures/data/L01-fig-mit-spy.png};
+  \end{axis}
+  \begin{axis}[l01mit, name=rnd, at={(spy.outer east)}, anchor=outer west,
+      xshift=0.01\linewidth,
+      xmin=-0.05, xmax=1.05, ymin=-0.05, ymax=1.05,
+      xtick={0,0.5,1}, ytick={0,0.5,1},
+      title={Graph plotted with\\random coordinates}]
+    \addplot[gray, line width=0.2pt, unbounded coords=jump]
+      table[x=x, y=y] {figures/data/L01-fig-mit-random.dat};
+  \end{axis}
+  \begin{axis}[l01mit, at={(rnd.outer east)}, anchor=outer west,
+      xshift=0.01\linewidth,
+      xmin=-0.018, xmax=0.018, ymin=-0.025, ymax=0.02,
+      xtick={-0.015,0,0.015}, ytick={-0.02,-0.01,0,0.01,0.02},
+      xticklabel style={/pgf/number format/precision=3},
+      title={Same graph, $x$ coordinates $= v_2$,\\$y$ coordinates $= v_3$}]
+    \addplot[black!75, line width=0.12pt, unbounded coords=jump]
+      table[x=x, y=y] {figures/data/L01-fig-mit-spectral.dat};
+  \end{axis}
+\end{tikzpicture}

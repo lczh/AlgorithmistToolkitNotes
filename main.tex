@@ -1,0 +1,60 @@
+% An Algorithmist's Toolkit notes (MIT 18.408, Spring 2024). Build: latexmk -pdf main.tex
+\documentclass[11pt,notitlepage]{report}
+\usepackage{preamble}
+
+\title{An Algorithmist's Toolkit Notes}
+\author{Instructor: Jonathan Kelner\\
+Notes by: Lichen Zhang\\
+Massachusetts Institute of Technology\\
+18.408 An Algorithmist's Toolkit}
+\date{Spring 2024}
+
+\setcounter{tocdepth}{1}
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+
+\chapter*{Overview}\label{ch:overview}
+\addcontentsline{toc}{chapter}{Overview}
+\input{chapters/T0-overview}
+
+\chapter{Spectral Graph Theory}\label{ch:spectral}
+\input{chapters/T1-01-laplacian}
+\input{chapters/T1-02-spectra}
+\input{chapters/T1-03-eigenvalue-bounds}
+\input{chapters/T1-04-cheeger}
+\input{chapters/T1-05-random-walks}
+\input{chapters/T1-06-approximate-counting}
+\input{chapters/T1-07-diameter-chebyshev}
+\input{chapters/T1-08-expanders}
+\input{chapters/T1-09-sparsification}
+\input{chapters/T1-10-electrical}
+\input{chapters/T1-11-spanning-trees}
+
+\chapter{Convex Geometry}\label{ch:convex}
+\input{chapters/T2-01-convex-bodies}
+\input{chapters/T2-02-polarity}
+\input{chapters/T2-03-john}
+\input{chapters/T2-04-brunn-minkowski}
+\input{chapters/T2-05-volume}
+\input{chapters/T2-06-concentration}
+\input{chapters/T2-07-johnson-lindenstrauss}
+
+\chapter{Iterative Methods and Optimization}\label{ch:optimization}
+\input{chapters/T3-01-iterative-linear-systems}
+\input{chapters/T3-02-conjugate-gradient}
+\input{chapters/T3-03-preconditioning}
+\input{chapters/T3-04-gradient-descent}
+\input{chapters/T3-05-subgradient-descent}
+\input{chapters/T3-06-general-norms}
+\input{chapters/T3-07-online-ftrl}
+\input{chapters/T3-08-accelerated}
+
+\renewcommand{\bibname}{References}
+\cleardoublepage\phantomsection\addcontentsline{toc}{chapter}{References}
+\bibliographystyle{alpha}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,669 @@
+\section{Spectra of Common Graphs and Spectral Drawings}\label{sec:spectra}
+
+This section computes the full spectrum of several common graphs: the
+complete graph, the ring, the path, and, through a general theorem on graph
+products, the grid. These explicit spectra are the examples against which
+later bounds are tested. We then use the first few eigenvectors as
+coordinates to draw graphs, and see that they carry a surprising amount of
+geometric information about the graph.
+
+\subsection{Spectra of some common graphs}\label{L02:sec:spectra}
+
+\subsubsection{The complete graph}\label{L02:sec:complete}
+
+The complete graph $K_n$ has an edge $(i,j)$ for all $i \ne j$
+(\cref{L02:fig:k5}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.1]
+  \foreach \i in {1,...,5} {
+    \foreach \j in {1,...,5} {
+      \draw ({90+72*\i}:1) -- ({90+72*\j}:1);
+    }
+  }
+  \foreach \i in {1,...,5} {
+    \draw[fill=white] ({90+72*\i}:1) circle (2.2pt);
+  }
+\end{tikzpicture}
+\caption{The complete graph $K_5$.}
+\label{L02:fig:k5}
+\end{figure}
+
+\begin{proposition}\label{L02:prop:complete}
+The Laplacian of $K_n$ has $v_1 = \1$, $\lambda_1 = 0$, and the eigenvalue
+$n$ with multiplicity $n-1$; the eigenspace of $n$ is
+$\{x : x^\top \1 = 0\}$.
+\end{proposition}
+
+\begin{proof}
+$K_n$ is connected, so by \cref{L02:clm:nullspace} the eigenvalue $0$ has
+multiplicity one. Now take any $x$ with $x^\top \1 = \sum_j x_j = 0$. Every
+vertex has degree $n-1$ and is adjacent to all the others, so
+\[
+  [L_{K_n} x]_i = (n-1)x_i - \sum_{j\ne i} x_j
+  = n x_i - \sum_{j} x_j = n x_i .
+\]
+So every nonzero vector orthogonal to $\1$ is an eigenvector with eigenvalue
+$n$, and these vectors form a space of dimension $n-1$.
+\end{proof}
+
+\subsubsection{The ring graph}\label{L02:sec:ring}
+
+The ring $R_n$ has the edges $(i, i+1)$ for $i = 1, \dots,
+\added{n-1}$, and $(1, n)$ (\cref{L02:fig:ring}). It is
+convenient to read vertex indices modulo $n$, so that the neighbors of
+vertex $u$ are $u-1$ and $u+1$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  \foreach \u in {1,...,10} {
+    \draw ({36*\u}:1) -- ({36*(\u+1)}:1);
+  }
+  \foreach \u in {1,...,10} {
+    \draw[fill=white] ({36*\u}:1) circle (2.2pt);
+  }
+\end{tikzpicture}
+\caption{The ring graph $R_{10}$.}
+\label{L02:fig:ring}
+\end{figure}
+
+\begin{proposition}\label{L02:prop:ring}
+The eigenvectors of $L_{R_n}$ come in pairs: for $0 \le k \le n/2$,
+\[
+  x_k(u) = \cos\Bigl(\frac{2\pi k u}{n}\Bigr), \qquad
+  y_k(u) = \sin\Bigl(\frac{2\pi k u}{n}\Bigr)
+\]
+are both eigenvectors with eigenvalue
+\[
+  2 - 2\cos\Bigl(\frac{2\pi k}{n}\Bigr).
+\]
+Note that $x_0 = \1$, while $y_0 = \0$ and, if $n$ is even, $y_{n/2} = \0$;
+we ignore these two.
+\end{proposition}
+
+\paragraph{Proof by picture.} Plot $R_n$ with vertex $u$ at the point
+$(x_k(u), y_k(u))$, as shown for $n = 10$ and $k = 3$ in
+\cref{L02:fig:ring-picture}. Every vertex lands on the unit circle, and the
+two neighbors of each vertex land at angles $\pm 2\pi k/n$ from it. So the
+picture looks the same from every vertex: going from $u$ to $u+1$ rotates the
+whole picture by the angle $2\pi k/n$. In particular, at every vertex the
+average of the position vectors of the two neighbors is the same multiple
+of the vertex's own position vector. So it is enough to compute this
+multiple at a single vertex, say $u = n$. There $x_k(n) = 1$ and
+$y_k(n) = 0$, while the neighbors $u = n \pm 1$ have $x_k = \cos(2\pi k/n)$
+and $y_k = \pm\sin(2\pi k/n)$. Hence
+\begin{align*}
+  [L x_k](n) &= 2\cdot 1 - 2\cos(2\pi k/n)
+     = \bigl(2 - 2\cos(2\pi k/n)\bigr)\, x_k(n),\\
+  [L y_k](n) &= 2\cdot 0 - \sin(2\pi k/n) + \sin(2\pi k/n)
+     = 0 = \bigl(2 - 2\cos(2\pi k/n)\bigr)\, y_k(n),
+\end{align*}
+and by the symmetry just described the same eigenvalue equations hold at
+every vertex.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=2.0]
+  \draw[gray!50,->] (-1.25,0) -- (1.3,0) node[right,black] {\small $x_3(u)$};
+  \draw[gray!50,->] (0,-1.25) -- (0,1.3) node[above,black] {\small $y_3(u)$};
+  \foreach \u in {1,...,10} {
+    \draw[thick] ({108*\u}:1) -- ({108*(\u+1)}:1);
+  }
+  \foreach \u in {1,...,10} {
+    \fill ({108*\u}:1) circle (0.9pt);
+  }
+  \foreach \u in {1,2,3,4,6,7,8,9} {
+    \node at ({108*\u}:1.15) {\small $\u$};
+  }
+  \node[above left=1pt] at (-1,0) {\small $5$};
+  \node[above right=1pt] at (1,0) {\small $10$};
+\end{tikzpicture}
+\caption{The ring $R_{10}$ drawn with coordinates $(x_k(u), y_k(u))$ for
+$k = 3$: vertex $u$ sits at angle $2\pi\cdot 3u/10$ on the unit circle, and
+consecutive vertices are $108^\circ$ apart.}
+\label{L02:fig:ring-picture}
+\end{figure}
+
+\paragraph{Proof with roots of unity.} One can also prove
+\cref{L02:prop:ring} easily by writing the eigenvectors in terms of roots of
+unity, and this shows more: for any $k \in \Z$ and any
+\added{$c \in \R$},\footnote{\added{The case $c = -k/2$, which need not be an
+integer, is used for the path in \cref{L02:sec:path}.}} the vector
+\begin{equation}\label{L02:eq:ring-shift}
+  x(u) = \operatorname{Re}\bigl( e^{2\pi i (k u + c)/n} \bigr)
+\end{equation}
+is an eigenvector of $L_{R_n}$ with eigenvalue $2 - 2\cos(2\pi k/n)$.
+Indeed, let $z(u) = e^{2\pi i (ku + c)/n}$. Since $k$ is an integer,
+$z(u + n) = z(u)$, so $z$ is a well-defined function on the vertices of the
+ring, and
+\begin{align*}
+  [L z](u) &= 2 z(u) - z(u-1) - z(u+1)\\
+  &= e^{2\pi i (ku + c)/n} \bigl( 2 - e^{-2\pi i k/n} - e^{2\pi i k/n}
+     \bigr)
+   = \bigl( 2 - 2\cos(2\pi k/n) \bigr)\, z(u).
+\end{align*}
+Since $L$ is a real matrix, taking real parts of both sides gives
+$L x = (2 - 2\cos(2\pi k/n))\, x$. (Taking $c = 0$ gives $x_k$, and taking
+imaginary parts instead of real parts gives $y_k$.)
+
+\begin{remark}\label{L02:rem:ring-complete}
+The vectors of \cref{L02:prop:ring} are $n$ nonzero, mutually orthogonal
+vectors ($x_0, \dots, x_{\lfloor n/2\rfloor}$ and
+$y_1, \dots, y_{\lceil n/2\rceil - 1}$), so they form a complete basis of
+eigenvectors of $L_{R_n}$. Most eigenspaces are
+two-dimensional, so there are many other choices of basis; the vectors
+\eqref{L02:eq:ring-shift} with different $c$ are rotations within an
+eigenspace.
+\end{remark}
+
+These eigenvectors look like Fourier coefficients. We explain why at the end
+of \cref{L02:sec:path}.
+
+\subsubsection{The path graph}\label{L02:sec:path}
+
+The path $P_n$ has the edges $(i, i+1)$ for
+\added{$i = 1, \dots, n-1$}.
+The trick for finding its spectrum is to realize $P_n$ as a quotient of the
+ring $R_{2n}$, using the projection map $\pi : R_{2n} \to P_n$,
+\[
+  \pi(\text{vertex } i) = \begin{cases}
+    \text{vertex } i & \text{if } i \le n,\\
+    \text{vertex } 2n + 1 - i & \text{if } i > n.
+  \end{cases}
+\]
+Picture the ring $R_{2n}$ flattened into two rows, vertices $1, \dots, n$ on
+top and $2n, \dots, n+1$ below them, and fold the bottom row onto the top row
+(\cref{L02:fig:quotient}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.0,
+    vtx/.style={circle,fill,inner sep=1.7pt}]
+  \foreach \i/\y in {1/0.25,2/0.55,3/0.55,4/0.55,5/0.55,6/0.25} {
+    \node[vtx] (t\i) at (\i,\y) {};
+    \node[above=1pt,font=\scriptsize] at (t\i) {$\i$};
+  }
+  \foreach \i/\y in {1/-0.25,2/-0.55,3/-0.55,4/-0.55,5/-0.55,6/-0.25} {
+    \node[vtx] (b\i) at (\i,\y) {};
+  }
+  \foreach \i/\lab in {1/12,2/11,3/10,4/9,5/8,6/7} {
+    \node[below=1pt,font=\scriptsize] at (b\i) {$\lab$};
+  }
+  \draw[thick] (t1) -- (t2) -- (t3) -- (t4) -- (t5) -- (t6) -- (b6) --
+    (b5) -- (b4) -- (b3) -- (b2) -- (b1) -- (t1);
+  \foreach \i in {2,...,5} {
+    \draw[gray,<->,shorten <=4pt,shorten >=4pt] (t\i) -- (b\i);
+  }
+  \node at (7.0,0) {\small $R_{12}$};
+  \draw[gray,-{Latex},line width=2pt] (3.5,-1.0) -- (3.5,-1.6)
+    node[midway,right,black] {\ $\pi$};
+  \foreach \i in {1,...,6} {
+    \node[vtx] (p\i) at (\i,-2.1) {};
+    \node[below=1pt,font=\scriptsize] at (p\i) {$\i$};
+  }
+  \draw[thick] (p1) -- (p2) -- (p3) -- (p4) -- (p5) -- (p6);
+  \node at (7.0,-2.1) {\small $P_6$};
+\end{tikzpicture}
+\caption{The path $P_6$ as the quotient of the ring $R_{12}$: the map $\pi$
+identifies vertex $i$ with vertex $13 - i$.}
+\label{L02:fig:quotient}
+\end{figure}
+
+We can use any eigenvector of $R_{2n}$ that respects the quotient. This is an
+example of a general technique.
+
+\begin{lemma}\label{L02:lem:quotient}
+Let $w$ be an eigenvector of $L_{R_{2n}}$ with eigenvalue $\lambda$ that
+respects the quotient, that is, $w(i) = w(2n+1-i)$ for all $i$. Let
+$v \in \R^n$ be its restriction to the vertices $1, \dots, n$. Then $v$ is an
+eigenvector of $L_{P_n}$ with eigenvalue $\lambda$.
+\end{lemma}
+
+\begin{proof}
+For an interior vertex $2 \le i \le n-1$, the neighbors of $i$
+are $i-1$ and $i+1$ in both graphs, so
+$[L_{P_n} v](i) = 2w(i) - w(i-1) - w(i+1) = [L_{R_{2n}} w](i)
+= \lambda v(i)$. At the endpoint $i = 1$, the neighbors in $R_{2n}$ are $2$
+and $2n$, and $w(2n) = w(1)$, so
+\[
+  [L_{R_{2n}} w](1) = 2w(1) - w(2) - w(2n) = w(1) - w(2) = [L_{P_n} v](1).
+\]
+At the endpoint $i = n$, the neighbors in $R_{2n}$ are $n-1$ and $n+1$, and
+$w(n+1) = w(n)$, so
+$[L_{R_{2n}} w](n) = w(n) - w(n-1) = [L_{P_n} v](n)$. Hence
+$L_{P_n} v = \lambda v$ at every vertex. (And $v \ne \0$, since $w$ is
+determined by $v$.)
+\end{proof}
+
+So we just need eigenvectors $v_k$ of $R_{2n}$ for which
+$v_k(i) = v_k(2n+1-i)$ for all $i$. The eigenvectors of
+\cref{L02:prop:ring} do not line up with this reflection, but we can rotate
+them so that they do: take \eqref{L02:eq:ring-shift} on $R_{2n}$,
+\[
+  \operatorname{Re}\bigl( e^{2\pi i (ku + c)/2n} \bigr)
+  \qquad\text{with } c = -\frac k2 ,
+\]
+which gives
+\begin{equation}\label{L02:eq:path-vec}
+  v_k(u) = \cos\Bigl( \frac{\pi k (u - \frac12)}{n} \Bigr).
+\end{equation}
+This respects the quotient: $v_k(2n+1-u) = \cos\bigl(2\pi k -
+\pi k(u - \frac12)/n\bigr) = v_k(u)$. So by \cref{L02:lem:quotient}, $v_k$
+(restricted to $u = 1, \dots, n$) automatically satisfies the eigenvalue
+equation of $P_n$, with the same eigenvalue as in $R_{2n}$, namely
+$2 - 2\cos(2\pi k/2n) = 2 - 2\cos(\pi k/n)$.
+
+We get $n$ of these (instead of the $2n$ eigenvectors of $R_{2n}$), one for
+each $k = 0, \dots, n-1$.
+\added{Other values of $k$ give nothing new: $k = n$ gives the zero vector,
+since $\cos(\pi(u - \frac12)) = 0$, and replacing $k$ by $2n - k$ or by
+$k + 2n$ just changes the sign of $v_k$. And these $n$ vectors are a complete
+set of eigenvectors of $L_{P_n}$. Each is nonzero, since its first entry is
+$\cos(\pi k/2n) > 0$. Their eigenvalues $2 - 2\cos(\pi k/n)$, $0 \le k < n$,
+are distinct, since $\cos$ is strictly decreasing on $[0, \pi)$. So they are
+$n$ mutually orthogonal eigenvectors in $\R^n$.}
+To sum up:
+
+\begin{theorem}\label{L02:thm:path}
+The Laplacian of the path $P_n$ has eigenvectors
+\[
+  v_k(u) = \cos\Bigl( \frac{\pi k (u - \frac12)}{n} \Bigr),
+  \qquad u = 1, \dots, n,
+\]
+with eigenvalues
+\[
+  2 - 2\cos\Bigl(\frac{\pi k}{n}\Bigr) \qquad \text{(the same as for }
+  R_{2n}\text{)},
+\]
+for $k = 0, \dots, n-1$.
+\end{theorem}
+
+\added{Here $k = 0$ gives $v_1 = \1$.} \added{In particular
+$\lambda_2(P_n) = 2 - 2\cos(\pi/n)$, which is of order $1/n^2$.}
+
+\paragraph{A note on Fourier coefficients.} We have seen that
+\added{rings and paths} have eigenvectors that look like Fourier coefficients.
+The continuous Laplacian of \cref{L03:sec:name} explains this:
+\[
+  \frac{d^2}{dx^2}\sin(kx + c) = \added{-}k^2 \sin(kx + c), \qquad
+  \frac{d^2}{dx^2}\cos(kx + c) = \added{-}k^2 \cos(kx + c).
+\]
+So $\sin(kx + c)$ and $\cos(kx + c)$ are
+eigenfunctions of the operator $\frac{d^2}{dx^2}$, the 1-d Laplacian, and the
+eigenvectors of the ring and the path are their discrete versions.
+\added{For example, the eigenvector $x_k(u) = \cos(2\pi k u/n)$ of the ring
+is just $\cos(kt)$ sampled at the points $t = uh$, with spacing
+$h = 2\pi/n$. Its eigenvalue $2 - 2\cos(kh)$ is close to $k^2 h^2$ for small
+$kh$. So up to the factor $h^2$ and the sign, it is the continuous eigenvalue
+$-k^2$.}
+
+\subsubsection{Graph products}\label{L02:sec:products}
+
+The next natural example is the grid graph. Its spectrum will follow from a
+general theorem about product graphs.
+
+\begin{definition}\label{L02:def:product}
+Let $G = (V,E)$ and $H = (W,F)$. The (Cartesian) product $G\times H$ is the
+graph with vertex set $V\times W$ and edges
+\begin{align*}
+  &\bigl((v_1, w), (v_2, w)\bigr) && \text{for } (v_1, v_2)\in E
+     \text{ and } w \in W \quad \text{(type 1)},\\
+  &\bigl((v, w_1), (v, w_2)\bigr) && \text{for } (w_1, w_2)\in F
+     \text{ and } v \in V \quad \text{(type 2)}.
+\end{align*}
+\end{definition}
+
+So $G\times H$ consists of one copy of $G$ for each vertex of $H$ (the type 1
+edges), with the copies joined to each other according to $H$ (the type 2
+edges, which join corresponding vertices of two copies).
+\Cref{L02:fig:product} shows an example, $K_{10}\times K_{2,8}$, where $K_{2,8}$ has two ``apex'' vertices each joined to the same
+eight middle vertices.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.8]
+  \begin{scope}[shift={(-6.2,4.2)}]
+    \foreach \v in {1,...,10} {
+      \foreach \u in {1,...,10} {
+        \draw[line width=0.3pt] ({36*\v}:0.8) -- ({36*\u}:0.8);
+      }
+    }
+    \foreach \v in {1,...,10} { \draw[fill=white] ({36*\v}:0.8) circle (2pt); }
+    \node at (0,-1.3) {\small $G = K_{10}$};
+  \end{scope}
+  \node at (-4.3,4.2) {$\times$};
+  \begin{scope}[shift={(-1.4,4.2)}]
+    \foreach \m in {1,...,8} {
+      \draw[line width=0.3pt] (0,1.2) -- ({0.4*(\m-4.5)},0);
+      \draw[line width=0.3pt] (0,-1.2) -- ({0.4*(\m-4.5)},0);
+    }
+    \draw[fill=white] (0,1.2) circle (2pt);
+    \draw[fill=white] (0,-1.2) circle (2pt);
+    \foreach \m in {1,...,8} { \draw[fill=white] ({0.4*(\m-4.5)},0) circle (2pt); }
+    \node at (0,-1.7) {\small $H = K_{2,8}$};
+  \end{scope}
+  \node at (1.3,4.2) {$=$};
+  \begin{scope}[shift={(6.6,4.2)}]
+    \foreach \name/\cx/\cy in {t/0/2.6,b/0/-2.6,m1/-3.85/0,m2/-2.75/0,
+        m3/-1.65/0,m4/-0.55/0,m5/0.55/0,m6/1.65/0,m7/2.75/0,m8/3.85/0} {
+      \foreach \v in {1,...,10} {
+        \coordinate (\name-\v) at ({\cx+0.38*cos(36*\v)},{\cy+0.38*sin(36*\v)});
+      }
+    }
+    \foreach \m in {1,...,8} {
+      \foreach \v in {1,...,10} {
+        \draw[gray,line width=0.15pt] (t-\v) -- (m\m-\v);
+        \draw[gray,line width=0.15pt] (b-\v) -- (m\m-\v);
+      }
+    }
+    \foreach \name in {t,b,m1,m2,m3,m4,m5,m6,m7,m8} {
+      \foreach \v in {1,...,10} {
+        \foreach \u in {1,...,10} {
+          \draw[line width=0.2pt] (\name-\v) -- (\name-\u);
+        }
+      }
+    }
+    \node at (0,-3.4) {\small $G\times H$};
+  \end{scope}
+  \begin{scope}[shift={(-7.2,-0.6)}]
+    \draw (0,0) rectangle (2.5,-2.5);
+    \foreach \w in {0,...,9} {
+      \fill (0.25*\w,-0.25*\w) rectangle ++(0.25,-0.25);
+    }
+    \node at (1.25,-3.0) {\small $L_1$ (type 1)};
+  \end{scope}
+  \begin{scope}[shift={(-3.9,-0.6)}]
+    \draw (0,0) rectangle (2.5,-2.5);
+    \draw[line width=0.4pt] (0,0) -- (2.5,-2.5);
+    \foreach \m in {1,...,8} {
+      \draw[line width=0.4pt] (0.25*\m,0) -- ++(0.25,-0.25);
+      \draw[line width=0.4pt] (0,-0.25*\m) -- ++(0.25,-0.25);
+      \draw[line width=0.4pt] (0.25*\m,-2.25) -- ++(0.25,-0.25);
+      \draw[line width=0.4pt] (2.25,-0.25*\m) -- ++(0.25,-0.25);
+    }
+    \node at (1.25,-3.0) {\small $L_2$ (type 2)};
+  \end{scope}
+  \begin{scope}[shift={(-0.6,-0.6)}]
+    \draw (0,0) rectangle (2.5,-2.5);
+    \foreach \w in {0,...,9} {
+      \fill (0.25*\w,-0.25*\w) rectangle ++(0.25,-0.25);
+    }
+    \foreach \m in {1,...,8} {
+      \draw[line width=0.4pt] (0.25*\m,0) -- ++(0.25,-0.25);
+      \draw[line width=0.4pt] (0,-0.25*\m) -- ++(0.25,-0.25);
+      \draw[line width=0.4pt] (0.25*\m,-2.25) -- ++(0.25,-0.25);
+      \draw[line width=0.4pt] (2.25,-0.25*\m) -- ++(0.25,-0.25);
+    }
+    \node at (1.25,-3.0) {\small $L_{G\times H}$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Top: the product $K_{10}\times K_{2,8}$ (one copy of $K_{10}$ for
+each vertex of $K_{2,8}$; gray lines are type 2 edges). Bottom: the nonzero
+entries of $L_1$, $L_2$ and $L_{G\times H} = L_1 + L_2$, with the $100$
+vertices $(v,w)$ ordered by $w$ (top apex first, bottom apex last) and then
+by $v$. Each $10\times 10$ block corresponds to a pair of copies of $G$: the
+type 1 edges fill the diagonal blocks, and each type 2 edge pattern is a
+diagonal line in an off-diagonal block.}
+\label{L02:fig:product}
+\end{figure}
+
+By additivity, the Laplacian of the product splits by edge type:
+$L_{G\times H} = L_1 + L_2$, where $L_1$ is the Laplacian of the type 1
+edges and $L_2$ that of the type 2 edges. Explicitly,
+\begin{equation}\label{L02:eq:L1L2}
+  [L_1]_{(v,w),(v',w')} = \begin{cases}
+    [L_G]_{v,v'} & \text{if } w = w',\\ 0 & \text{otherwise,}
+  \end{cases}
+  \qquad
+  [L_2]_{(v,w),(v',w')} = \begin{cases}
+    \added{[L_H]_{w,w'}} & \text{if } v = v',\\ \added{0} & \text{otherwise.}
+  \end{cases}
+\end{equation}
+In words, $L_1$ has a copy of $L_G$ for each vertex of $H$, and $L_2$ has a
+copy of $L_H$ for each vertex of $G$. The grid graph is the simplest example
+(\cref{L02:fig:grid}): the $n\times m$ grid is
+\[
+  G_{n\times m} = P_n \times P_m ,
+\]
+and it is the union of $m$ copies of $P_n$ and $n$ copies of $P_m$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.42,
+    vtx/.style={circle,draw,fill=white,inner sep=1.1pt}]
+  \foreach \j in {1,...,5} { \draw (0,\j) -- (0,\j+1); }
+  \foreach \j in {1,...,6} { \node[vtx] at (0,\j) {}; }
+  \node at (1.2,3.5) {$\times$};
+  \foreach \i in {1,...,3} { \draw (1.5+\i,3.5) -- (2.5+\i,3.5); }
+  \foreach \i in {1,...,4} { \node[vtx] at (1.5+\i,3.5) {}; }
+  \node at (7.3,3.5) {$=$};
+  \begin{scope}[shift={(8.5,0)}]
+    \foreach \i in {0,...,3} { \foreach \j in {1,...,5} {
+      \draw (1.5*\i,\j) -- (1.5*\i,\j+1); } }
+    \foreach \i in {0,...,2} { \foreach \j in {1,...,6} {
+      \draw (1.5*\i,\j) -- (1.5*\i+1.5,\j); } }
+    \foreach \i in {0,...,3} { \foreach \j in {1,...,6} {
+      \node[vtx] at (1.5*\i,\j) {}; } }
+  \end{scope}
+  \node at (15.6,3.5) {$=$};
+  \begin{scope}[shift={(16.8,0)}]
+    \foreach \i in {0,...,2} { \foreach \j in {1,...,6} {
+      \draw (1.5*\i,\j) -- (1.5*\i+1.5,\j); } }
+    \foreach \i in {0,...,3} { \foreach \j in {1,...,6} {
+      \node[vtx] at (1.5*\i,\j) {}; } }
+  \end{scope}
+  \node at (23.4,3.5) {$\cup$};
+  \begin{scope}[shift={(24.6,0)}]
+    \foreach \i in {0,...,3} { \foreach \j in {1,...,5} {
+      \draw (1.5*\i,\j) -- (1.5*\i,\j+1); } }
+    \foreach \i in {0,...,3} { \foreach \j in {1,...,6} {
+      \node[vtx] at (1.5*\i,\j) {}; } }
+  \end{scope}
+\end{tikzpicture}
+\caption{The grid graph $P_6 \times P_4$, and its decomposition into the
+edges of the copies of $P_4$ (horizontal) and the copies of $P_6$
+(vertical).}
+\label{L02:fig:grid}
+\end{figure}
+
+\begin{theorem}\label{L02:thm:product}
+Suppose $L_G$ has eigenvalues $\lambda_1, \dots, \lambda_n$ with
+eigenvectors $x_1, \dots, x_n$, and $L_H$ has eigenvalues
+$\mu_1, \dots, \mu_k$ with eigenvectors $y_1, \dots, y_k$. (In this
+subsection $\mu_j$ denotes an eigenvalue of $L_H$.) Then for all $i \in [n]$ and
+$j \in [k]$, $L_{G\times H}$ has the eigenvector
+\[
+  z_{ij}(v,w) = x_i(v)\, y_j(w)
+\]
+with eigenvalue $\lambda_i + \mu_j$.
+\end{theorem}
+
+Note that the eigenvalues \emph{add}; they do not multiply.
+
+\begin{proof}
+Using \eqref{L02:eq:L1L2}, only the terms with $w' = w$ survive in $L_1$:
+\begin{align*}
+  [L_1 z_{ij}](v,w) &= \sum_{(v',w')} [L_1]_{(v,w),(v',w')}\, z_{ij}(v',w')
+  = \sum_{v'} [L_G]_{v,v'}\, x_i(v') y_j(w)\\
+  &= y_j(w) \sum_{v'} [L_G]_{v,v'}\, x_i(v')
+  = \lambda_i\, x_i(v) y_j(w).
+\end{align*}
+Similarly, only the terms with $v' = v$ survive in $L_2$:
+\begin{align*}
+  [L_2 z_{ij}](v,w) &= \sum_{(v',w')} [L_2]_{(v,w),(v',w')}\, z_{ij}(v',w')
+  = \sum_{w'} [L_H]_{w,w'}\, x_i(v) y_j(w')\\
+  &= x_i(v) \sum_{w'} [L_H]_{w,w'}\, y_j(w')
+  = \mu_j\, x_i(v) y_j(w).
+\end{align*}
+Adding,
+\begin{align*}
+  [L_{G\times H} z_{ij}](v,w)
+  &= [L_1 z_{ij}](v,w) + [L_2 z_{ij}](v,w)
+   = \lambda_i x_i(v) y_j(w) + \mu_j x_i(v) y_j(w)\\
+  &= (\lambda_i + \mu_j)\, x_i(v) y_j(w)
+   = (\lambda_i + \mu_j)\, z_{ij}\added{(v,w)}.
+\end{align*}
+\end{proof}
+
+\begin{remark}\label{L02:rem:tensor}
+In tensor notation, if the vertices
+$(v,w)$ are ordered by $v$ and then by $w$, then
+$L_{G\times H} = L_G \otimes I_k + I_n \otimes L_H$ and
+$z_{ij} = x_i \otimes y_j$, and the theorem is the computation
+$(L_G \otimes I_k + I_n \otimes L_H)(x_i \otimes y_j) =
+(\lambda_i + \mu_j)(x_i\otimes y_j)$.
+\end{remark}
+
+\added{The theorem gives the complete spectrum of $G \times H$. If
+$x_1, \dots, x_n$ and $y_1, \dots, y_k$ are orthonormal bases, then
+$z_{ij}^\top z_{i'j'} = (x_i^\top x_{i'})(y_j^\top y_{j'})$, so the $nk$
+vectors $z_{ij}$ are orthonormal and form a basis of $\R^{V\times W}$.
+Combining this with \cref{L02:thm:path}, the grid $P_n \times P_m$ has
+eigenvectors $z_{kl}(a,b) = \cos\bigl(\pi k(a - \frac12)/n\bigr)
+\cos\bigl(\pi l(b - \frac12)/m\bigr)$ with eigenvalues
+\[
+  \Bigl(2 - 2\cos\frac{\pi k}{n}\Bigr) + \Bigl(2 - 2\cos\frac{\pi l}{m}\Bigr),
+  \qquad 0 \le k < n,\ 0 \le l < m.
+\]
+For the $10\times 10$ grid of \cref{L01:fig:ring10grid}, the two smallest nonzero
+eigenvalues come from $(k,l) = (1,0)$ and $(0,1)$, and they are equal. Their
+eigenvectors $\cos(\pi(a - \frac12)/10)$ and $\cos(\pi(b - \frac12)/10)$,
+used as coordinates, draw the grid with its lines slightly bunched toward
+the boundary. This is the picture in \cref{L01:fig:ring10grid}, turned by $45^\circ$:
+the eigenspace is two-dimensional, and the drawing there uses a basis of it
+rotated by $45^\circ$ from this one.}
+
+\subsection{Drawing graphs with eigenvectors}\label{L01:sec:drawing}
+
+So far we have used eigenvectors to find eigenvalues. Now we look at the
+eigenvectors themselves. A lot of information is contained in the first few \emph{nontrivial}
+eigenvectors $v_2, v_3, \dots$. Each of $v_2$ and $v_3$ is a vector, and so
+gives a map $G \to \R$. Let us use them as coordinates: place vertex $u$ at
+the point $(v_2(u), v_3(u))$ of the plane, draw the edges as straight
+segments, and see what happens.
+
+\Cref{L01:fig:ring10grid} shows the result for a ring (cycle) on $10$
+vertices and for a $10\times 10$ grid. In both cases the drawing is the
+picture one would draw by hand.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=3.2]
+  \foreach \u in {1,...,10} {
+    \draw[gray] ({0.447*cos(36*\u)},{0.447*sin(36*\u)}) --
+                ({0.447*cos(36*(\u+1))},{0.447*sin(36*(\u+1))});
+    \fill ({0.447*cos(36*\u)},{0.447*sin(36*\u)}) circle (0.6pt);
+  }
+  \node at (0,-0.62) {\small ring, $10$ vertices};
+\end{tikzpicture}
+\hspace{3em}
+\begin{tikzpicture}[scale=0.85]
+  \foreach \i in {1,...,10} {
+    \foreach \j in {1,...,9} {
+      \draw[gray,line width=0.3pt]
+        ({cos(18*(\i-0.5))+cos(18*(\j-0.5))},{cos(18*(\i-0.5))-cos(18*(\j-0.5))})
+        -- ({cos(18*(\i-0.5))+cos(18*(\j+0.5))},{cos(18*(\i-0.5))-cos(18*(\j+0.5))});
+      \draw[gray,line width=0.3pt]
+        ({cos(18*(\j-0.5))+cos(18*(\i-0.5))},{cos(18*(\j-0.5))-cos(18*(\i-0.5))})
+        -- ({cos(18*(\j+0.5))+cos(18*(\i-0.5))},{cos(18*(\j+0.5))-cos(18*(\i-0.5))});
+    }
+  }
+  \foreach \i in {1,...,10} {
+    \foreach \j in {1,...,10} {
+      \fill ({cos(18*(\i-0.5))+cos(18*(\j-0.5))},{cos(18*(\i-0.5))-cos(18*(\j-0.5))})
+        circle (1.2pt);
+    }
+  }
+  \node at (0,-2.45) {\small $10\times 10$ grid};
+\end{tikzpicture}
+\caption{Vertex $u$ drawn at $(v_2(u), v_3(u))$, for the ring graph on $10$
+vertices (left) and the $10\times 10$ grid graph (right).
+\added{These drawings use the exact eigenvectors found in \cref{L02:sec:spectra}.
+Since $\lambda_2 = \lambda_3$, the eigenspace is two-dimensional, and a
+different orthonormal basis of it just rotates or reflects the picture.}}
+\label{L01:fig:ring10grid}
+\end{figure}
+
+The same works for graphs that were not drawn on a grid to begin with.
+Here are two examples of meshes, each first drawn with hand-made
+coordinates (the coordinates the mesh came with) and then with the
+coordinates $(v_2, v_3)$; see \cref{L01:fig:spielman,L01:fig:airfoil}. The
+spectral drawing produces a recognizable, untangled picture of the same
+graph, using nothing but its adjacency structure.
+
+\begin{figure}[ht]
+\centering
+\input{figures/L01-fig-spielman}
+\caption{A geometric graph (after Dan Spielman), drawn with its own
+coordinates and with $(v_2, v_3)$.}
+\label{L01:fig:spielman}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\input{figures/L01-fig-airfoil}
+\caption{The airfoil mesh, drawn with its own coordinates and with
+$(v_2, v_3)$.}
+\label{L01:fig:airfoil}
+\end{figure}
+
+\Cref{L01:fig:mit} is the most striking example. We are handed a graph with
+$9821$ vertices whose adjacency matrix has $28262$ nonzero entries, with the
+vertices in a random order. Its sparsity pattern looks like noise, and so
+does a drawing with random coordinates. Drawn with coordinates $(v_2, v_3)$,
+the graph turns out to be a planar mesh in which the letters ``MIT'' stand
+out, meshed much more finely than the rest.
+
+\begin{figure}[ht]
+\centering
+\input{figures/L01-fig-mit}
+\caption{The same graph three ways: sparsity pattern, random coordinates,
+and the spectral coordinates $(v_2, v_3)$.}
+\label{L01:fig:mit}
+\end{figure}
+
+Finally, let us go back to the ring, now with $20$ vertices, and use
+other pairs of eigenvectors as coordinates (\cref{L01:fig:ring20}). With
+$(v_2, v_3)$ we again get the ring drawn as a regular polygon. With
+$(v_6, v_7)$ and with $(v_{18}, v_{19})$ we get star polygons: consecutive
+vertices of the ring land farther and farther apart around the circle. Such
+periodic behavior is explained by the eigenvectors of the ring in
+\cref{L02:prop:ring}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=4.2]
+  \foreach \u in {1,...,20} {
+    \draw[gray] ({0.316*cos(18*\u)},{0.316*sin(18*\u)}) --
+                ({0.316*cos(18*(\u+1))},{0.316*sin(18*(\u+1))});
+    \fill ({0.316*cos(18*\u)},{0.316*sin(18*\u)}) circle (0.6pt);
+  }
+  \node at (0,-0.43) {\small $(v_2, v_3)$};
+\end{tikzpicture}
+\hspace{2em}
+\begin{tikzpicture}[scale=4.2]
+  \foreach \u in {1,...,20} {
+    \draw[gray] ({0.316*cos(54*\u)},{0.316*sin(54*\u)}) --
+                ({0.316*cos(54*(\u+1))},{0.316*sin(54*(\u+1))});
+    \fill ({0.316*cos(54*\u)},{0.316*sin(54*\u)}) circle (0.6pt);
+  }
+  \node at (0,-0.43) {\small $(v_6, v_7)$};
+\end{tikzpicture}
+\hspace{2em}
+\begin{tikzpicture}[scale=4.2]
+  \foreach \u in {1,...,20} {
+    \draw[gray] ({0.316*cos(162*\u)},{0.316*sin(162*\u)}) --
+                ({0.316*cos(162*(\u+1))},{0.316*sin(162*(\u+1))});
+    \fill ({0.316*cos(162*\u)},{0.316*sin(162*\u)}) circle (0.6pt);
+  }
+  \node at (0,-0.43) {\small $(v_{18}, v_{19})$};
+\end{tikzpicture}
+\caption{The ring graph with $20$ vertices, with vertex $u$ drawn at
+$(v_2(u), v_3(u))$, $(v_6(u), v_7(u))$ and $(v_{18}(u), v_{19}(u))$.
+\added{These also use the exact eigenvectors of \cref{L02:prop:ring}: the pair
+$(v_{2k}, v_{2k+1})$ places vertex $u$ at angle $2\pi k u/20$, here for
+$k = 1, 3, 9$.}}
+\label{L01:fig:ring20}
+\end{figure}
