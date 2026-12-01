@@ -1,6 +1,6 @@
 # An Algorithmist's Toolkit Notes
 
-Lecture notes for **18.408 An Algorithmist's Toolkit** at the Massachusetts Institute of Technology, taught by **Jonathan Kelner** in Spring 2024. Notes by Lichen Zhang.
+Lecture notes for **18.408 An Algorithmist's Toolkit** at the Massachusetts Institute of Technology, taught by **Jonathan Kelner** in Fall 2024. Notes by Lichen Zhang.
 
 **PDF:** [AlgorithmistToolkitNotes.pdf](AlgorithmistToolkitNotes.pdf)
 
